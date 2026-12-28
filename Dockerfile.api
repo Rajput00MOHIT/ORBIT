@@ -1,31 +1,31 @@
-# Multi-stage production Dockerfile for ORBIT API (@ops/api)
-FROM node:22-alpine AS builder
+# Production Dockerfile for ORBIT API (@ops/api) on Render
+FROM node:22-alpine
 WORKDIR /app
 
-# Copy workspace manifests first for efficient layer caching
+# Copy root & all workspace manifests so npm workspaces resolve cleanly
 COPY package.json package-lock.json ./
 COPY packages/contracts/package.json ./packages/contracts/
+COPY packages/ui/package.json ./packages/ui/
 COPY backend/package.json ./backend/
-RUN npm ci --workspace=@ops/contracts --workspace=@ops/api --include-workspace-root
+COPY frontend/package.json ./frontend/
+COPY scan-web/package.json ./scan-web/
+COPY apps/buyer-app/package.json ./apps/buyer-app/
+COPY apps/store-floor-app/package.json ./apps/store-floor-app/
+COPY apps/rider-app/package.json ./apps/rider-app/
 
-# Copy source and compile
+# --ignore-scripts skips downloading the local-only embedded-postgres binary in production Docker
+RUN npm ci --ignore-scripts
+
+# Copy source and build shared contracts + backend API
 COPY packages/contracts ./packages/contracts
 COPY backend ./backend
-RUN npm run build --workspace=@ops/contracts && npm run build --workspace=@ops/api
+RUN npm run build --workspace=@ops/contracts && npm run build --workspace=@ops/api \
+  && cp -r backend/src/db/migrations backend/dist/db/migrations
 
-FROM node:22-alpine AS runtime
-WORKDIR /app
 ENV NODE_ENV=production
 ENV API_PORT=4001
-
-COPY package.json package-lock.json ./
-COPY packages/contracts/package.json ./packages/contracts/
-COPY backend/package.json ./backend/
-RUN npm ci --omit=dev --workspace=@ops/contracts --workspace=@ops/api --include-workspace-root
-
-COPY --from=builder /app/packages/contracts/dist ./packages/contracts/dist
-COPY --from=builder /app/backend/dist ./backend/dist
-COPY --from=builder /app/backend/src/db/migrations ./backend/src/db/migrations
-
+ENV API_HOST=0.0.0.0
 EXPOSE 4001
-CMD ["node", "backend/dist/server.js"]
+
+# Auto-run pending SQL migrations if any, then start Fastify API
+CMD ["sh", "-c", "node backend/dist/db/migrate.js && node backend/dist/server.js"]

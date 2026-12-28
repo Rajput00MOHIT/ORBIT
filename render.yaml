@@ -10,6 +10,8 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
+      - key: PORT
+        value: 4001
       - key: API_PORT
         value: 4001
       - key: API_HOST
@@ -17,6 +19,8 @@ services:
       - key: RIDER_GEOFENCE_ENABLED
         value: "false"
       - key: JWT_SECRET
+        generateValue: true
+      - key: INTEGRATION_SECRET_KEY
         generateValue: true
       - key: DATABASE_URL
         fromDatabase:

@@ -34,8 +34,14 @@ export function createPool(config: AppConfig): DbPool | null {
   if (!config.DATABASE_URL) {
     return null;
   }
+  const requiresSsl =
+    config.DATABASE_URL.includes('render.com') ||
+    config.DATABASE_URL.includes('sslmode=require') ||
+    process.env.DB_SSL === 'true';
+
   return new Pool({
     connectionString: config.DATABASE_URL,
+    ...(requiresSsl ? { ssl: { rejectUnauthorized: false } } : {}),
   });
 }
 

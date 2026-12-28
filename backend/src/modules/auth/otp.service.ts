@@ -105,13 +105,15 @@ export class OtpAuthService {
       [randomUUID(), phoneHash, maskPhone(phone), role, hashSecret(code), expiresAt],
     );
 
+    const exposeDevOtp =
+      this.config.OTP_PROVIDER === 'dev' &&
+      (this.config.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_IN_PROD === 'true');
+
     return {
       sent: true,
       expiresInSeconds: OTP_TTL_MS / 1000,
       resendAfterSeconds: OTP_RESEND_COOLDOWN_SECONDS,
-      ...(this.config.NODE_ENV !== 'production' && this.config.OTP_PROVIDER === 'dev'
-        ? { devOtp: code }
-        : {}),
+      ...(exposeDevOtp ? { devOtp: code } : {}),
     };
   }
 

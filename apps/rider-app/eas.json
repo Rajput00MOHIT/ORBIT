@@ -16,7 +16,7 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.0.99:4001"
+        "EXPO_PUBLIC_API_URL": "https://orbit-api-0weg.onrender.com"
       }
     },
     "production": {
@@ -24,7 +24,7 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://api.orbit.local"
+        "EXPO_PUBLIC_API_URL": "https://orbit-api-0weg.onrender.com"
       }
     }
   },

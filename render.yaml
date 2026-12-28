@@ -20,6 +20,10 @@ services:
         value: "false"
       - key: ALLOW_LOCAL_STORAGE_IN_PROD
         value: "true"
+      - key: OTP_PROVIDER
+        value: "dev"
+      - key: ALLOW_DEV_OTP_IN_PROD
+        value: "true"
       - key: JWT_SECRET
         generateValue: true
       - key: INTEGRATION_SECRET_KEY

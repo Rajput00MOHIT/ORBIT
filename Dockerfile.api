@@ -16,7 +16,8 @@ COPY apps/rider-app/package.json ./apps/rider-app/
 # --ignore-scripts skips downloading the local-only embedded-postgres binary in production Docker
 RUN npm ci --ignore-scripts
 
-# Copy source and build shared contracts + backend API
+# Copy root tsconfig + source and build shared contracts + backend API
+COPY tsconfig.base.json ./
 COPY packages/contracts ./packages/contracts
 COPY backend ./backend
 RUN npm run build --workspace=@ops/contracts && npm run build --workspace=@ops/api \

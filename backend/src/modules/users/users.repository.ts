@@ -31,7 +31,7 @@ export class UsersRepository {
     scopedWarehouseIds: string[] | null,
   ): Promise<{ items: EmployeeRecord[]; total: number }> {
     const conditions: string[] = [
-      `NOT EXISTS (SELECT 1 FROM user_roles ur_c WHERE ur_c.user_id = u.id AND ur_c.role = 'client_user')`,
+      `NOT EXISTS (SELECT 1 FROM user_roles ur_c WHERE ur_c.user_id = u.id AND ur_c.role IN ('seller_owner', 'seller_staff', 'buyer', 'rider'))`,
     ];
     const params: unknown[] = [];
 
@@ -96,7 +96,7 @@ export class UsersRepository {
               u.last_login_at, u.invited_at, u.created_at, u.updated_at
        FROM users u
        WHERE u.id = $1
-         AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role = 'client_user')`,
+         AND NOT EXISTS (SELECT 1 FROM user_roles ur WHERE ur.user_id = u.id AND ur.role IN ('seller_owner', 'seller_staff', 'buyer', 'rider'))`,
       [userId],
     );
     const row = res.rows[0];
@@ -180,7 +180,7 @@ export class UsersRepository {
         params.warehouseId ?? null,
         params.action,
         params.actorId,
-        params.actorRole ?? 'warehouse_admin',
+        params.actorRole ?? 'super_admin',
         randomUUID(),
         params.beforeState ? JSON.stringify(params.beforeState) : null,
         params.afterState ? JSON.stringify(params.afterState) : null,

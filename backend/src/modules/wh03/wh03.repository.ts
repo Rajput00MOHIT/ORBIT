@@ -54,6 +54,8 @@ interface ProductRow {
   data_source?: 'manual' | 'csv_import' | 'scan_onboard' | 'internal_generated' | 'erp_api' | 'manufacturer';
   primary_barcode?: string | null;
   primary_image_url?: string | null;
+  mrp?: string | number | null;
+  selling_price?: string | number | null;
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -157,6 +159,8 @@ function mapProduct(row: ProductRow): Product {
     ...(row.data_source !== undefined ? { dataSource: row.data_source } : {}),
     ...(row.primary_barcode !== undefined ? { primaryBarcode: row.primary_barcode } : {}),
     ...(row.primary_image_url !== undefined ? { primaryImageUrl: row.primary_image_url } : {}),
+    ...(row.mrp !== undefined ? { mrp: toNullableNum(row.mrp) } : {}),
+    ...(row.selling_price !== undefined ? { sellingPrice: toNullableNum(row.selling_price) } : {}),
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
   };

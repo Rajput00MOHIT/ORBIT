@@ -1,4 +1,4 @@
-import { RoleSchema, type Role } from '@ops/contracts';
+import { normalizeRole, type Role } from '@ops/contracts';
 import type { TestPrincipalResolver } from '../src/middleware/auth.js';
 
 /**
@@ -16,25 +16,26 @@ export const headerTestPrincipalResolver: TestPrincipalResolver = async (request
     const rawRoles =
       typeof actorRole === 'string' && actorRole.trim().length > 0
         ? actorRole.split(',').map((r) => r.trim())
-        : ['viewer'];
+        : ['master_data_admin'];
     const roles = rawRoles
-      .map((r) => RoleSchema.safeParse(r))
-      .filter((r): r is { success: true; data: Role } => r.success)
-      .map((r) => r.data);
+      .map((r) => normalizeRole(r))
+      .filter((r): r is Role => r !== null);
 
     request.principal = {
       userId: actorId.trim(),
-      roles: roles.length > 0 ? roles : ['viewer'],
+      roles: roles.length > 0 ? roles : ['master_data_admin'],
       hasGlobalWarehouseAccess: true,
       warehouseIds: [],
+      storeIds: [],
     };
     return;
   }
 
   request.principal = {
     userId: 'test-admin',
-    roles: ['warehouse_admin'],
+    roles: ['super_admin'],
     hasGlobalWarehouseAccess: true,
     warehouseIds: [],
+    storeIds: [],
   };
 };

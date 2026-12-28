@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { FastifyInstance } from 'fastify';
+import { normalizeRole } from '@ops/contracts';
 import { buildApp } from '../src/app.js';
 import type { TestPrincipalResolver } from '../src/middleware/auth.js';
 
@@ -13,15 +14,17 @@ describe('WH-09 Picking Routes — Auth, RBAC, Validation & Error Hygiene', () =
   let unauthApp: FastifyInstance;
 
   const resolver: TestPrincipalResolver = async (req) => {
-    const role = (req.headers['x-actor-role'] as string | undefined) ?? 'warehouse_admin';
+    const rawRole = (req.headers['x-actor-role'] as string | undefined) ?? 'super_admin';
+    const role = normalizeRole(rawRole) ?? 'super_admin';
     const userId = (req.headers['x-actor-id'] as string | undefined) ?? UUID_1;
     const whIds = (req.headers['x-warehouse-ids'] as string | undefined)?.split(',') ?? [UUID_1];
     const global = req.headers['x-global-warehouse-access'] === 'true';
     req.principal = {
       userId,
-      roles: [role as 'warehouse_admin'],
+      roles: [role],
       hasGlobalWarehouseAccess: global,
       warehouseIds: whIds,
+      storeIds: whIds,
     };
   };
 
@@ -82,7 +85,7 @@ describe('WH-09 Picking Routes — Auth, RBAC, Validation & Error Hygiene', () =
       expect(r.statusCode).toBe(403);
     }
 
-    // viewer denied on execute endpoints (claim, start, confirm-pick, report-exception)
+    // viewer (buyer) denied on execute endpoints (claim, start, confirm-pick, report-exception)
     for (const [method, url, payload] of [
       ['POST', `/api/v1/picking/tasks/${UUID_1}/claim`, { version: 1 }],
       ['POST', `/api/v1/picking/tasks/${UUID_1}/start`, { version: 1 }],
@@ -107,7 +110,7 @@ describe('WH-09 Picking Routes — Auth, RBAC, Validation & Error Hygiene', () =
       const r = await app.inject({
         method,
         url,
-        headers: { 'x-actor-role': 'viewer' },
+        headers: { 'x-actor-role': 'buyer' },
         payload,
       });
       expect(r.statusCode).toBe(403);

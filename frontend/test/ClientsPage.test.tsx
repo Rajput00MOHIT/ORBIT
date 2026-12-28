@@ -12,7 +12,7 @@ vi.mock('../src/app/AuthContext.js', () => ({
       id: '00000000-0000-4000-8000-000000000001',
       email: 'admin@ops.local',
       fullName: 'Platform Admin',
-      roles: ['warehouse_admin'],
+      roles: ['super_admin'],
       hasGlobalWarehouseAccess: true,
       warehouseIds: [],
     },

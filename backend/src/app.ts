@@ -54,6 +54,14 @@ import { registerAdvancedPickingRoutes } from './modules/wh09/advancedPicking.ro
 import { registerSupplierReturnRoutes } from './modules/supplierReturns/supplierReturns.routes.js';
 import { registerVasRoutes } from './modules/vas/vas.routes.js';
 import { registerGuidanceRoutes } from './modules/guidance/guidance.routes.js';
+import { registerAdminRoutes } from './modules/admin/admin.routes.js';
+import { registerMasterDataRoutes } from './modules/masterData/masterData.routes.js';
+import { registerSellerRoutes } from './modules/seller/seller.routes.js';
+import { registerStoreRoutes } from './modules/store/store.routes.js';
+import { registerBuyersRoutes } from './modules/buyers/buyers.routes.js';
+import { registerCommerceRoutes } from './modules/commerce/commerce.routes.js';
+import { registerPaymentsRoutes } from './modules/payments/payments.routes.js';
+import { registerRidersRoutes } from './modules/riders/riders.routes.js';
 import { registerSchedulerRoutes } from './modules/scheduler/scheduler.routes.js';
 import { SchedulerService } from './modules/scheduler/scheduler.service.js';
 import { AppError, formatErrorEnvelope } from './utils/errors.js';
@@ -92,7 +100,27 @@ export async function buildApp(
 
   await app.register(cookie);
   await app.register(cors, {
-    origin: config.CORS_ORIGIN,
+    origin: (origin, cb) => {
+      if (!origin) {
+        cb(null, true);
+        return;
+      }
+      const allowedList = config.CORS_ORIGIN.split(',').map((s) => s.trim()).filter(Boolean);
+      if (allowedList.includes('*') || allowedList.includes(origin)) {
+        cb(null, true);
+        return;
+      }
+      // Allow local multi-host development subdomains (*.localhost / localhost) and dev tunnel URLs (*.trycloudflare.com)
+      if (
+        config.NODE_ENV !== 'production' &&
+        (/^https?:\/\/([a-z0-9-]+\.)?localhost(:\d+)?$/i.test(origin) ||
+          /^https:\/\/[a-z0-9-]+\.trycloudflare\.com$/i.test(origin))
+      ) {
+        cb(null, true);
+        return;
+      }
+      cb(null, false);
+    },
     credentials: true,
   });
 
@@ -216,6 +244,10 @@ export async function buildApp(
 
   registerHealthRoutes(app, config, pool);
   registerAuthRoutes(app, config, pool);
+  registerAdminRoutes(app, config, pool);
+  registerMasterDataRoutes(app, config, pool);
+  registerSellerRoutes(app, config, pool);
+  registerStoreRoutes(app, config, pool);
   registerUserRoutes(app, pool);
   registerFileRoutes(app, pool);
   registerNotificationRoutes(app, pool);
@@ -234,29 +266,37 @@ export async function buildApp(
   registerWh13Routes(app, pool);
   registerWh14Routes(app, pool);
   registerWh15Routes(app, config, pool);
-  registerGateRoutes(app, pool);
   registerLabourRoutes(app, pool);
   registerEquipmentRoutes(app, pool);
   registerLabelRoutes(app, pool);
   registerDamageRoutes(app, pool);
   registerPortalRoutes(app, pool, config);
-  registerCarrierRoutes(app, pool, config);
   registerReverseRoutes(app, pool, config);
-  registerWaveRoutes(app, pool);
   registerSlottingRoutes(app, pool);
   registerRoutingRoutes(app, pool);
   registerReplenishmentRoutes(app, pool);
-  registerWorkRoutes(app, pool);
-  registerConsolidationRoutes(app, pool);
-  registerCrossDockRoutes(app, pool);
   registerCapacityRoutes(app, pool);
   registerInboundOpsRoutes(app, pool);
   registerCountGovernanceRoutes(app, pool);
-  registerOrderPromiseRoutes(app, pool);
-  registerAdvancedPickingRoutes(app, pool);
   registerSupplierReturnRoutes(app, pool);
-  registerVasRoutes(app, pool);
   registerGuidanceRoutes(app, pool);
+  registerBuyersRoutes(app, pool);
+  registerCommerceRoutes(app, config, pool);
+  registerPaymentsRoutes(app, config, pool);
+  registerRidersRoutes(app, pool);
+
+  // 3PL-only modules switched off when FEATURE_3PL_MODULES=false (FR-0.10, AC-0.05)
+  if (config.FEATURE_3PL_MODULES) {
+    registerGateRoutes(app, pool);
+    registerCarrierRoutes(app, pool, config);
+    registerWaveRoutes(app, pool);
+    registerWorkRoutes(app, pool);
+    registerConsolidationRoutes(app, pool);
+    registerCrossDockRoutes(app, pool);
+    registerOrderPromiseRoutes(app, pool);
+    registerAdvancedPickingRoutes(app, pool);
+    registerVasRoutes(app, pool);
+  }
 
   const scheduler = pool ? new SchedulerService(pool, config, app.log) : null;
   registerSchedulerRoutes(app, scheduler);

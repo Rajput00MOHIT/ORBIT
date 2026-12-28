@@ -8,6 +8,16 @@ function isValidIntegrationMasterKey(rawKey: string): boolean {
   return buf.length === 32;
 }
 
+function parseBooleanFlag(val: unknown, fallback = false): boolean {
+  if (typeof val === 'boolean') return val;
+  if (typeof val === 'string') {
+    const normalized = val.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1' || normalized === 'yes') return true;
+    if (normalized === 'false' || normalized === '0' || normalized === 'no' || normalized === '') return false;
+  }
+  return fallback;
+}
+
 const EnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -18,6 +28,16 @@ const EnvSchema = z
     DATABASE_URL: z.string().optional(),
     INTEGRATION_SECRET_KEY: z.string().optional(),
     OUTBOUND_DELIVERY_TIMEOUT_MS: z.coerce.number().int().min(500).max(60000).default(10000),
+    FEATURE_3PL_MODULES: z.preprocess((v) => parseBooleanFlag(v, false), z.boolean()).default(false),
+    JWT_SECRET: z.string().min(16).optional(),
+    OTP_PROVIDER: z.enum(['dev', 'sms']).default('dev'),
+    SMS_API_KEY: z.string().optional(),
+    WHATSAPP_API_KEY: z.string().optional(),
+    PAYMENT_GATEWAY_KEY_ID: z.string().optional(),
+    PAYMENT_GATEWAY_KEY_SECRET: z.string().optional(),
+    PAYMENT_WEBHOOK_SECRET: z.string().optional(),
+    MAPS_API_KEY: z.string().optional(),
+    FCM_SERVER_KEY: z.string().optional(),
   })
   .superRefine((val, ctx) => {
     const raw = val.INTEGRATION_SECRET_KEY?.trim();
@@ -34,6 +54,13 @@ const EnvSchema = z
         code: z.ZodIssueCode.custom,
         path: ['INTEGRATION_SECRET_KEY'],
         message: 'INTEGRATION_SECRET_KEY must be 64 hex chars or base64 decoding to 32 bytes.',
+      });
+    }
+    if (val.NODE_ENV === 'production' && !val.JWT_SECRET?.trim()) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ['JWT_SECRET'],
+        message: 'JWT_SECRET is required in production.',
       });
     }
   });

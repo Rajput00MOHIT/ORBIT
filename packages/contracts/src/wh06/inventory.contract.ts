@@ -248,10 +248,9 @@ export const RecoverPendingPostingsResponseSchema = createApiSuccessSchema(
 );
 
 export const WH06_BLIND_OVERRIDE_ROLES = [
-  'warehouse_admin',
-  'warehouse_manager',
-  'operations_supervisor',
-  'inventory_controller',
+  'super_admin',
+  'master_data_admin',
+  'store_manager',
 ] as const;
 
 export const StateTransitionInputSchema = z

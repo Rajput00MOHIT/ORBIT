@@ -6,7 +6,7 @@ import { ToastProvider } from '@ops/ui';
 import { InventoryWorkspacePage } from '../src/features/inventory/InventoryWorkspacePage.js';
 import { CycleCountDetailPage } from '../src/features/inventory/CycleCountDetailPage.js';
 
-let mockRoles: string[] = ['inventory_controller'];
+let mockRoles: string[] = ['store_manager'];
 let mockUserId = '33333333-3333-4333-8333-333333333333';
 
 vi.mock('../src/app/AuthContext.js', () => ({
@@ -87,7 +87,7 @@ describe('Inventory Control & Ledger Workspace (WH-06)', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    mockRoles = ['inventory_controller'];
+    mockRoles = ['store_manager'];
     mockUserId = '33333333-3333-4333-8333-333333333333';
   });
 
@@ -136,7 +136,7 @@ describe('Inventory Control & Ledger Workspace (WH-06)', () => {
                 reasonCode: 'PUTAWAY_POSTING',
                 reasonNotes: 'Posted',
                 actorId: OTHER_USER,
-                actorRole: 'inventory_controller',
+                actorRole: 'store_manager',
                 createdAt: '2026-11-26T08:00:00.000Z',
               },
             ],
@@ -288,7 +288,7 @@ describe('Inventory Control & Ledger Workspace (WH-06)', () => {
   });
 
   it('protects blind cycle-count snapshots and supports count, recount, and variance approval', async () => {
-    mockRoles = ['receiving_operator'];
+    mockRoles = ['store_receiver'];
     let currentSession = {
       id: CC_ID,
       countNumber: 'CC-20261126-0001',

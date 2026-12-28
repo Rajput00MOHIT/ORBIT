@@ -80,7 +80,7 @@ describe('AuthFlow', () => {
       id: '11111111-1111-4111-8111-111111111111',
       email: 'admin@ops.local',
       fullName: 'Platform Admin',
-      roles: ['warehouse_admin'],
+      roles: ['super_admin'],
       hasGlobalWarehouseAccess: true,
       warehouseIds: [],
     };
@@ -146,7 +146,7 @@ describe('AuthFlow', () => {
       id: '22222222-2222-4222-8222-222222222222',
       email: 'mgr@ops.local',
       fullName: 'Scoped Manager',
-      roles: ['warehouse_manager'],
+      roles: ['store_manager'],
       hasGlobalWarehouseAccess: false,
       warehouseIds: ['33333333-3333-4333-8333-333333333333'],
     };
@@ -235,7 +235,7 @@ describe('AuthFlow', () => {
       id: '55555555-5555-4555-8555-555555555555',
       email: 'finance@ops.local',
       fullName: 'Finance Lead',
-      roles: ['finance_manager'],
+      roles: ['finance_admin'],
       hasGlobalWarehouseAccess: false,
       warehouseIds: [],
     };

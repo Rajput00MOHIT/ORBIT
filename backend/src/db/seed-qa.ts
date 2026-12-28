@@ -53,7 +53,7 @@ export async function seedQaDatabase(pool: DbPool): Promise<void> {
       );
     }
     await tx.query(
-      `INSERT INTO user_roles (user_id, role) VALUES ($1, 'warehouse_admin') ON CONFLICT (user_id, role) DO NOTHING`,
+      `INSERT INTO user_roles (user_id, role) VALUES ($1, 'super_admin') ON CONFLICT (user_id, role) DO NOTHING`,
       [adminId],
     );
 

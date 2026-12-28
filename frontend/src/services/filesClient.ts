@@ -12,7 +12,7 @@ export interface StoredFileRecord {
   createdAt: string;
 }
 
-const API_BASE = (import.meta as { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL ?? 'http://localhost:4000';
+const API_BASE = (import.meta as { env?: { VITE_API_BASE_URL?: string } }).env?.VITE_API_BASE_URL ?? '';
 
 export async function uploadBinaryFile(params: {
   file: File;

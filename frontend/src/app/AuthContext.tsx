@@ -21,6 +21,7 @@ export interface AuthContextValue {
   status: AuthStatus;
   user: AuthUser | null;
   errorMessage: string | null;
+  feature3plModules: boolean;
   login: (email: string, password: string, totpCode?: string) => Promise<void>;
   logout: () => Promise<void>;
   refreshSession: () => Promise<void>;
@@ -34,7 +35,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>('loading');
   const [user, setUser] = useState<AuthUser | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [feature3plModules, setFeature3plModules] = useState(false);
   const initializedRef = useRef(false);
+
+  const refreshFeatures = useCallback(async () => {
+    try {
+      const res = await fetch('/api/v1/system/features');
+      if (res.ok) {
+        const json = (await res.json()) as { data?: { feature3plModules?: boolean } };
+        setFeature3plModules(Boolean(json?.data?.feature3plModules));
+      }
+    } catch {
+      setFeature3plModules(false);
+    }
+  }, []);
 
   const refreshSession = useCallback(async () => {
     setStatus('loading');
@@ -61,7 +75,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (initializedRef.current) return;
     initializedRef.current = true;
     void refreshSession();
-  }, [refreshSession]);
+    void refreshFeatures();
+  }, [refreshSession, refreshFeatures]);
 
   useEffect(() => {
     setUnauthorizedHandler(() => {
@@ -116,6 +131,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         status,
         user,
         errorMessage,
+        feature3plModules,
         login,
         logout,
         refreshSession,

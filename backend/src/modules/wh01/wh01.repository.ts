@@ -37,6 +37,12 @@ interface WarehouseRow {
   maintenance_reason?: string | null;
   zone_count?: string | number;
   location_count?: string | number;
+  lat?: string | number | null;
+  lng?: string | number | null;
+  service_radius_km?: string | number | null;
+  sla_minutes?: number | null;
+  is_paused?: boolean | null;
+  pause_reason?: string | null;
   created_at: Date | string;
   updated_at: Date | string;
 }
@@ -152,6 +158,14 @@ function mapWarehouse(row: WarehouseRow): Warehouse {
     maintenanceReason: row.maintenance_reason ?? null,
     ...(row.zone_count !== undefined ? { zoneCount: Number(row.zone_count) } : {}),
     ...(row.location_count !== undefined ? { locationCount: Number(row.location_count) } : {}),
+    ...(row.lat !== undefined ? { lat: row.lat === null ? null : Number(row.lat) } : {}),
+    ...(row.lng !== undefined ? { lng: row.lng === null ? null : Number(row.lng) } : {}),
+    ...(row.service_radius_km !== undefined
+      ? { serviceRadiusKm: row.service_radius_km === null ? null : Number(row.service_radius_km) }
+      : {}),
+    ...(row.sla_minutes !== undefined ? { slaMinutes: row.sla_minutes === null ? null : Number(row.sla_minutes) } : {}),
+    ...(row.is_paused !== undefined ? { isPaused: Boolean(row.is_paused) } : {}),
+    ...(row.pause_reason !== undefined ? { pauseReason: row.pause_reason ?? null } : {}),
     createdAt: toIso(row.created_at),
     updatedAt: toIso(row.updated_at),
   };

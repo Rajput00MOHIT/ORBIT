@@ -49,8 +49,8 @@ export function registerNotificationRoutes(app: FastifyInstance, pool: DbPool | 
         channels: ['email'],
         recipientUserId: request.principal!.userId,
         recipientAddress: targetEmail,
-        subject: body.subject ?? 'Warehouse Kinetics — Test Email Delivery',
-        body: body.body ?? `This is a test email from Warehouse Kinetics WMS to ${targetEmail}.`,
+        subject: body.subject ?? 'ORBIT — Test Email Delivery',
+        body: body.body ?? `This is a test email from ORBIT to ${targetEmail}.`,
         payload: { triggeredBy: request.principal!.email ?? request.principal!.userId },
       });
       return {

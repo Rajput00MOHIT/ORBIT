@@ -3,21 +3,18 @@ import { UuidSchema } from '../common/identifiers.js';
 import { createApiSuccessSchema } from '../common/responses.js';
 import type { Role } from '../common/roles.js';
 
-/** Operational reporting read roles (excludes floor operators & finance_manager). */
+/** Operational reporting read roles (excludes floor operators & finance_admin). */
 export const WH14_OP_READ_ROLES: readonly Role[] = [
-  'warehouse_admin',
-  'warehouse_owner',
-  'warehouse_manager',
-  'operations_supervisor',
-  'inventory_controller',
-  'viewer',
+  'super_admin',
+  'master_data_admin',
+  'store_manager',
 ];
 
-/** Financial reporting read roles locked by OQ-WH14-07 (strictly excludes warehouse_manager & viewer). */
+/** Financial reporting read roles (excludes store_manager). */
 export const WH14_FIN_READ_ROLES: readonly Role[] = [
-  'warehouse_admin',
-  'warehouse_owner',
-  'finance_manager',
+  'super_admin',
+  'master_data_admin',
+  'finance_admin',
 ];
 
 export const WH14_MAX_SCREEN_DAYS = 365;

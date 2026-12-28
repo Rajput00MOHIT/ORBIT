@@ -59,12 +59,12 @@ describe('WH-13 Billing & Financial Reconciliation Contracts', () => {
     });
     expect(adj.adjustmentType).toBe('credit');
 
-    expect(WH13_READ_ROLES).toContain('finance_manager');
-    expect(WH13_PREPARE_ROLES).toContain('finance_manager');
-    expect(WH13_APPROVE_ROLES).toContain('finance_manager');
-    expect(WH13_APPROVE_ROLES).toContain('warehouse_owner');
-    expect(WH13_APPROVE_ROLES).not.toContain('warehouse_manager');
-    expect(WH13_NAV_ROLES).not.toContain('picking_operator');
-    expect(WH13_NAV_ROLES).not.toContain('receiving_operator');
+    expect(WH13_READ_ROLES).toContain('finance_admin');
+    expect(WH13_PREPARE_ROLES).toContain('finance_admin');
+    expect(WH13_APPROVE_ROLES).toContain('finance_admin');
+    expect(WH13_APPROVE_ROLES).toContain('super_admin');
+    expect(WH13_APPROVE_ROLES).not.toContain('store_manager');
+    expect(WH13_NAV_ROLES).not.toContain('store_picker_packer');
+    expect(WH13_NAV_ROLES).not.toContain('store_receiver');
   });
 });

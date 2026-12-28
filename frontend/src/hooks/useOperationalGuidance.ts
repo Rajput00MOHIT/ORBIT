@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import type { OperationalGuidanceResponse } from '@ops/contracts';
 import { useAuth } from '../app/AuthContext.js';
@@ -38,10 +38,18 @@ export function useOperationalGuidance() {
   const [data, setData] = useState<OperationalGuidanceResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const refresh = useCallback(async () => {
     if (status !== 'authenticated' || !user) {
-      setData(null);
+      if (mountedRef.current && typeof window !== 'undefined') setData(null);
       return;
     }
     setLoading(true);
@@ -51,11 +59,15 @@ export function useOperationalGuidance() {
         ...(effectiveWarehouseId ? { warehouseId: effectiveWarehouseId } : {}),
         ...(effectiveClientId ? { clientId: effectiveClientId } : {}),
       });
-      setData(res);
+      if (mountedRef.current && typeof window !== 'undefined') setData(res);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to load operational guidance.');
+      if (mountedRef.current && typeof window !== 'undefined') {
+        setError(err instanceof Error ? err.message : 'Unable to load operational guidance.');
+      }
     } finally {
-      setLoading(false);
+      if (mountedRef.current && typeof window !== 'undefined') {
+        setLoading(false);
+      }
     }
   }, [status, user, effectiveWarehouseId, effectiveClientId]);
 

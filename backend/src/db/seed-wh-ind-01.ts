@@ -4,15 +4,15 @@ import { createPool } from './connection.js';
 import { hashPassword } from '../modules/auth/password.js';
 
 const EMPLOYEES = [
-  { employeeId: 'IND-EMP-001', email: 'whadmin.ind01@ops.local', fullName: 'Aarav Sharma', department: 'Administration', role: 'warehouse_admin', badge: 'IND-B01' },
-  { employeeId: 'IND-EMP-002', email: 'owner.ind01@ops.local', fullName: 'Vikram Patel', department: 'Executive', role: 'warehouse_owner', badge: 'IND-B02' },
-  { employeeId: 'IND-EMP-003', email: 'manager.ind01@ops.local', fullName: 'Rohan Verma', department: 'Warehouse Operations', role: 'warehouse_manager', badge: 'IND-B03' },
-  { employeeId: 'IND-EMP-004', email: 'finance.ind01@ops.local', fullName: 'Priya Nair', department: 'Finance & Billing', role: 'finance_manager', badge: 'IND-B04' },
-  { employeeId: 'IND-EMP-005', email: 'supervisor.ind01@ops.local', fullName: 'Karan Joshi', department: 'Floor Operations', role: 'operations_supervisor', badge: 'IND-B05' },
-  { employeeId: 'IND-EMP-006', email: 'inventory.ind01@ops.local', fullName: 'Neha Kulkarni', department: 'Inventory Control', role: 'inventory_controller', badge: 'IND-B06' },
-  { employeeId: 'IND-EMP-007', email: 'receiving.ind01@ops.local', fullName: 'Deepak Yadav', department: 'Inbound', role: 'receiving_operator', badge: 'IND-B07' },
-  { employeeId: 'IND-EMP-008', email: 'picking.ind01@ops.local', fullName: 'Suresh Tiwari', department: 'Outbound', role: 'picking_operator', badge: 'IND-B08' },
-  { employeeId: 'IND-EMP-009', email: 'viewer.ind01@ops.local', fullName: 'Ananya Gupta', department: 'Audit & Reporting', role: 'viewer', badge: 'IND-B09' },
+  { employeeId: 'IND-EMP-001', email: 'whadmin.ind01@ops.local', fullName: 'Aarav Sharma', department: 'Administration', role: 'super_admin', badge: 'IND-B01' },
+  { employeeId: 'IND-EMP-002', email: 'owner.ind01@ops.local', fullName: 'Vikram Patel', department: 'Executive', role: 'super_admin', badge: 'IND-B02' },
+  { employeeId: 'IND-EMP-003', email: 'manager.ind01@ops.local', fullName: 'Rohan Verma', department: 'Store Operations', role: 'store_manager', badge: 'IND-B03' },
+  { employeeId: 'IND-EMP-004', email: 'finance.ind01@ops.local', fullName: 'Priya Nair', department: 'Finance & Billing', role: 'finance_admin', badge: 'IND-B04' },
+  { employeeId: 'IND-EMP-005', email: 'supervisor.ind01@ops.local', fullName: 'Karan Joshi', department: 'Floor Operations', role: 'store_manager', badge: 'IND-B05' },
+  { employeeId: 'IND-EMP-006', email: 'inventory.ind01@ops.local', fullName: 'Neha Kulkarni', department: 'Inventory Control', role: 'store_manager', badge: 'IND-B06' },
+  { employeeId: 'IND-EMP-007', email: 'receiving.ind01@ops.local', fullName: 'Deepak Yadav', department: 'Inbound', role: 'store_receiver', badge: 'IND-B07' },
+  { employeeId: 'IND-EMP-008', email: 'picking.ind01@ops.local', fullName: 'Suresh Tiwari', department: 'Outbound', role: 'store_picker_packer', badge: 'IND-B08' },
+  { employeeId: 'IND-EMP-009', email: 'viewer.ind01@ops.local', fullName: 'Ananya Gupta', department: 'Master Data', role: 'master_data_admin', badge: 'IND-B09' },
 ] as const;
 
 async function main() {

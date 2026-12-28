@@ -3,7 +3,7 @@ import { IsoTimestampSchema, UuidSchema } from '../common/identifiers.js';
 import { PaginationQuerySchema } from '../common/pagination.js';
 import { RoleSchema } from '../common/roles.js';
 
-export const InternalRoleSchema = RoleSchema.exclude(['client_user']);
+export const InternalRoleSchema = RoleSchema.exclude(['seller_owner', 'seller_staff', 'buyer', 'rider']);
 export type InternalRole = z.infer<typeof InternalRoleSchema>;
 
 export const EmployeeOnboardingModeSchema = z.enum(['invite', 'temporary_password']);

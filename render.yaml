@@ -1,0 +1,30 @@
+# Render Blueprint for persistent ORBIT Dark Store API + PostgreSQL
+# Eliminates temporary localhost.run tunnels during mobile/field testing.
+services:
+  - type: web
+    name: orbit-api
+    runtime: docker
+    dockerfilePath: ./Dockerfile.api
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_PORT
+        value: 4001
+      - key: API_HOST
+        value: 0.0.0.0
+      - key: RIDER_GEOFENCE_ENABLED
+        value: "false"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        fromDatabase:
+          name: orbit-postgres
+          property: connectionString
+
+databases:
+  - name: orbit-postgres
+    plan: free
+    databaseName: warehouse_ops
+    user: orbit_user

@@ -2,15 +2,17 @@
   "name": "warehouse-ops-platform",
   "version": "0.1.0",
   "private": true,
-  "description": "Warehouse Management, Operations Intelligence & Supply Chain Platform — Phase 0 Foundation",
+  "description": "ORBIT — Optimized Retail & Inventory Business Intelligence Technology",
   "workspaces": [
     "frontend",
     "scan-web",
     "backend",
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "scripts": {
     "dev": "concurrently -n backend,frontend -c blue,green \"npm run dev --workspace=@ops/api\" \"npm run dev --workspace=@ops/web\"",
+    "dev:portals": "concurrently -n api,admin,mda,dsms,seller -c blue,magenta,white,yellow,green \"npm run dev --workspace=@ops/api\" \"PORT=5173 VITE_PORTAL_MODE=admin npm run dev --workspace=@ops/web\" \"PORT=5174 VITE_PORTAL_MODE=mda npm run dev --workspace=@ops/web\" \"PORT=5175 VITE_PORTAL_MODE=store npm run dev --workspace=@ops/web\" \"PORT=5176 VITE_PORTAL_MODE=seller npm run dev --workspace=@ops/web\"",
     "dev:backend": "npm run dev --workspace=@ops/api",
     "dev:frontend": "npm run dev --workspace=@ops/web",
     "dev:scan": "npm run dev --workspace=@ops/scan-web",

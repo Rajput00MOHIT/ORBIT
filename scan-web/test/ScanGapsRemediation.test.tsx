@@ -15,13 +15,12 @@ describe('Scan-Web Gap Remediation Tests', () => {
     clearOfflineMutations();
   });
 
-  it('GAP-09: WH06_COUNT_ROLES permits receiving_operator and picking_operator', () => {
-    expect(WH06_COUNT_ROLES).toContain('inventory_controller');
-    expect(WH06_COUNT_ROLES).toContain('operations_supervisor');
-    expect(WH06_COUNT_ROLES).toContain('receiving_operator');
-    expect(WH06_COUNT_ROLES).toContain('picking_operator');
-    expect(WH06_COUNT_ROLES).not.toContain('viewer');
-    expect(WH06_COUNT_ROLES).not.toContain('client_user');
+  it('GAP-09: WH06_COUNT_ROLES permits store_receiver and store_picker_packer', () => {
+    expect(WH06_COUNT_ROLES).toContain('store_manager');
+    expect(WH06_COUNT_ROLES).toContain('store_receiver');
+    expect(WH06_COUNT_ROLES).toContain('store_picker_packer');
+    expect(WH06_COUNT_ROLES).not.toContain('buyer');
+    expect(WH06_COUNT_ROLES).not.toContain('seller_owner');
   });
 
   it('GAP-07: offline queue blocks sensitive URLs, deduplicates idempotencyKey, and tracks conflicts', async () => {

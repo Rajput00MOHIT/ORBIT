@@ -378,6 +378,22 @@ export function ProductsListPage() {
     },
     { key: 'uom', header: 'Base UOM', render: (r) => r.baseUom },
     {
+      key: 'price',
+      header: 'MRP / Price',
+      render: (r) => {
+        if (r.mrp == null && r.sellingPrice == null) return '—';
+        const sell = r.sellingPrice ?? r.mrp;
+        const mrp = r.mrp;
+        const hasDisc = mrp != null && sell != null && mrp > sell;
+        return (
+          <span>
+            <strong>₹{sell}</strong>
+            {hasDisc ? <span className="wk-muted"> (MRP ₹{mrp})</span> : null}
+          </span>
+        );
+      },
+    },
+    {
       key: 'tracking',
       header: 'Tracking',
       render: (r) => {

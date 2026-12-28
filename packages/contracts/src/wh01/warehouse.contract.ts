@@ -88,6 +88,12 @@ export const WarehouseSchema = z.object({
   maintenanceReason: z.string().nullable().optional(),
   zoneCount: z.number().int().min(0).optional(),
   locationCount: z.number().int().min(0).optional(),
+  lat: z.number().nullable().optional(),
+  lng: z.number().nullable().optional(),
+  serviceRadiusKm: z.number().nullable().optional(),
+  slaMinutes: z.number().int().nullable().optional(),
+  isPaused: z.boolean().optional(),
+  pauseReason: z.string().nullable().optional(),
   createdAt: IsoTimestampSchema,
   updatedAt: IsoTimestampSchema,
 });

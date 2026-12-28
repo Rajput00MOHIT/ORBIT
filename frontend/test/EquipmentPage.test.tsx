@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { EquipmentWorkspacePage } from '../src/features/equipment/EquipmentWorkspacePage.js';
 
-let mockRoles: string[] = ['warehouse_admin'];
+let mockRoles: string[] = ['super_admin'];
 const mockUserId = '11111111-1111-4111-8111-111111111111';
 const WH_ID = '22222222-2222-4222-8222-222222222222';
 const EQ_ID = '33333333-3333-4333-8333-333333333333';
@@ -156,7 +156,7 @@ describe('WMS-EQUIP01: Equipment & Asset Management Frontend Workspace', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    mockRoles = ['warehouse_admin'];
+    mockRoles = ['super_admin'];
   });
 
   it('renders workspace title, KPI metrics, and equipment table', async () => {

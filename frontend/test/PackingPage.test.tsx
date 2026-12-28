@@ -6,7 +6,7 @@ import { ToastProvider } from '@ops/ui';
 import { PackingWorkspacePage } from '../src/features/packing/PackingWorkspacePage.js';
 import { PackTaskDetailPage } from '../src/features/packing/PackTaskDetailPage.js';
 
-let mockRoles: string[] = ['picking_operator'];
+let mockRoles: string[] = ['store_picker_packer'];
 const mockUserId = '33333333-3333-4333-8333-333333333333';
 const otherUserId = '99999999-9999-4999-8999-999999999991';
 
@@ -164,7 +164,7 @@ describe('WH-10 Packing Frontend Workspace & Detail (WH10-E01)', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    mockRoles = ['picking_operator'];
+    mockRoles = ['store_picker_packer'];
   });
 
   it('renders task queue, empty/error states, and role-gated Materialize button', async () => {
@@ -192,7 +192,7 @@ describe('WH-10 Packing Frontend Workspace & Detail (WH10-E01)', () => {
     await waitFor(() => expect(screen.getAllByText('PCK-1001').length).toBeGreaterThan(0));
     expect(screen.queryByText('Materialize Pack Task')).toBeNull();
 
-    mockRoles = ['warehouse_manager'];
+    mockRoles = ['store_manager'];
     rerender(
       <ToastProvider>
         <MemoryRouter initialEntries={['/packing']}>
@@ -344,7 +344,7 @@ describe('WH-10 Packing Frontend Workspace & Detail (WH10-E01)', () => {
   });
 
   it('blocks self-resolution of exceptions and surfaces API conflict errors', async () => {
-    mockRoles = ['warehouse_manager'];
+    mockRoles = ['store_manager'];
     const selfExc = {
       id: EXC_ID,
       taskId: TASK_ID,

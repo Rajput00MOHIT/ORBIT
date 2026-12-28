@@ -3,8 +3,11 @@ import { IsoTimestampSchema, RequestIdSchema } from './identifiers.js';
 
 export const ErrorCodeSchema = z.enum([
   'VALIDATION_ERROR',
+  'REASON_REQUIRED',
   'AUTHENTICATION_REQUIRED',
   'PERMISSION_DENIED',
+  'FORBIDDEN_ROLE',
+  'FORBIDDEN_SCOPE',
   'NOT_FOUND',
   'CONFLICT',
   'RATE_LIMITED',

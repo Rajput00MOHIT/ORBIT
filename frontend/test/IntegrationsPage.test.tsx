@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { IntegrationsWorkspacePage } from '../src/features/integrations/IntegrationsWorkspacePage.js';
 
-let mockRoles: string[] = ['warehouse_admin'];
+let mockRoles: string[] = ['super_admin'];
 
 vi.mock('../src/app/AuthContext.js', () => ({
   useAuth: () => ({
@@ -123,7 +123,7 @@ describe('WH-15 IntegrationsWorkspacePage', () => {
   });
 
   it('renders masked credentials and allows warehouse_admin to replay DLQ with confirmation', async () => {
-    mockRoles = ['warehouse_admin'];
+    mockRoles = ['super_admin'];
     const fetchMock = setupFetchMock();
     renderPage();
 
@@ -144,7 +144,7 @@ describe('WH-15 IntegrationsWorkspacePage', () => {
   });
 
   it('hides manage/rotate/replay actions from warehouse_manager (read-only)', async () => {
-    mockRoles = ['warehouse_manager'];
+    mockRoles = ['store_manager'];
     setupFetchMock();
     renderPage();
 
@@ -158,7 +158,7 @@ describe('WH-15 IntegrationsWorkspacePage', () => {
   });
 
   it('displays error with retry when API returns 503 SERVICE_UNAVAILABLE', async () => {
-    mockRoles = ['warehouse_admin'];
+    mockRoles = ['super_admin'];
     vi.stubGlobal(
       'fetch',
       vi.fn(async (input: RequestInfo | URL) => {

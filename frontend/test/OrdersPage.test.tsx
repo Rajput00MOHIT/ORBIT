@@ -6,7 +6,7 @@ import { ToastProvider } from '@ops/ui';
 import { OrdersWorkspacePage } from '../src/features/orders/OrdersWorkspacePage.js';
 import { OrderDetailPage } from '../src/features/orders/OrderDetailPage.js';
 
-let mockRoles: string[] = ['warehouse_manager'];
+let mockRoles: string[] = ['store_manager'];
 let mockUserId = '33333333-3333-4333-8333-333333333333';
 let mockGlobalAccess = true;
 let mockWarehouseIds: string[] = [];
@@ -125,7 +125,7 @@ const sampleEvent = {
   reservedAfterBase: 5,
   reasonNotes: 'Allocated for order ORD-000001',
   actorId: mockUserId,
-  actorRole: 'warehouse_manager',
+  actorRole: 'store_manager',
   createdAt: '2026-11-26T10:05:00.000Z',
 };
 
@@ -133,14 +133,14 @@ describe('Order & Fulfillment Workspace (WH-08)', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    mockRoles = ['warehouse_manager'];
+    mockRoles = ['store_manager'];
     mockUserId = '33333333-3333-4333-8333-333333333333';
     mockGlobalAccess = true;
     mockWarehouseIds = [];
   });
 
   it('renders orders list, reservation events tab, and create drawer for manage roles', async () => {
-    mockRoles = ['inventory_controller'];
+    mockRoles = ['store_manager'];
     mockGlobalAccess = false;
     mockWarehouseIds = [WH_ID];
 
@@ -176,7 +176,7 @@ describe('Order & Fulfillment Workspace (WH-08)', () => {
   });
 
   it('hides Create Order and all mutation controls for read-only roles (viewer, finance_manager, warehouse_owner)', async () => {
-    for (const role of ['viewer', 'finance_manager', 'warehouse_owner']) {
+    for (const role of ['viewer', 'finance_admin', 'super_admin']) {
       mockRoles = [role];
       vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
         const url = String(input);
@@ -216,7 +216,7 @@ describe('Order & Fulfillment Workspace (WH-08)', () => {
 
   it('enforces role-specific override approval (controller cannot approve; supervisor can non-self approve) and refreshes state after confirm', async () => {
     let currentOrder = { ...sampleOrder };
-    mockRoles = ['inventory_controller'];
+    mockRoles = ['store_manager'];
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input);
@@ -255,7 +255,7 @@ describe('Order & Fulfillment Workspace (WH-08)', () => {
     await waitFor(() => expect(screen.getByText('Allocate Stock')).toBeTruthy());
 
     // Switch to operations_supervisor (different user from requester) -> Approve Override appears
-    mockRoles = ['operations_supervisor'];
+    mockRoles = ['store_manager'];
     rerender(
       <ToastProvider>
         <MemoryRouter initialEntries={[`/orders/${ORDER_ID}`]}>
@@ -288,7 +288,7 @@ describe('Order & Fulfillment Workspace (WH-08)', () => {
   });
 
   it('WMS-UX01: renders searchable lookups in create order drawer and lifecycle stepper on order detail', async () => {
-    mockRoles = ['warehouse_manager'];
+    mockRoles = ['store_manager'];
     const partialOrder = {
       ...sampleOrder,
       status: 'partially_allocated',

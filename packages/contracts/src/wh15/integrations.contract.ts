@@ -4,11 +4,11 @@ import { PaginationQuerySchema, createPaginatedResponseSchema } from '../common/
 import { createApiSuccessSchema } from '../common/responses.js';
 import type { Role } from '../common/roles.js';
 
-export const WH15_MANAGE_ROLES: readonly Role[] = ['warehouse_admin'];
+export const WH15_MANAGE_ROLES: readonly Role[] = ['super_admin'];
 export const WH15_READ_ROLES: readonly Role[] = [
-  'warehouse_admin',
-  'warehouse_owner',
-  'warehouse_manager',
+  'super_admin',
+  'master_data_admin',
+  'store_manager',
 ];
 
 export const IntegrationConnectorTypeSchema = z.enum([

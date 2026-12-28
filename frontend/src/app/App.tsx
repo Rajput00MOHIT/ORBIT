@@ -1,6 +1,12 @@
 import { Suspense, lazy } from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import {
+  ADMIN_ROLES,
+  MASTER_DATA_NAV_ROLES,
+  SELLER_PORTAL_ROLES,
+  STORE_MANAGER_ROLES,
+  STORE_OPERATIONS_ROLES,
+  STORE_RECEIVING_ROLES,
   DAMAGE_NAV_ROLES,
   DEV_TOOL_ROLES,
   EQUIPMENT_NAV_ROLES,
@@ -93,6 +99,31 @@ const StatementDetailPage = lazy(() => import('../features/billing/StatementDeta
 const ReportsWorkspacePage = lazy(() => import('../features/reports/ReportsWorkspacePage.js').then((m) => ({ default: m.ReportsWorkspacePage })));
 const IntegrationsWorkspacePage = lazy(() => import('../features/integrations/IntegrationsWorkspacePage.js').then((m) => ({ default: m.IntegrationsWorkspacePage })));
 const ClientPortalPage = lazy(() => import('../features/portal/ClientPortalPage.js').then((m) => ({ default: m.ClientPortalPage })));
+const AdminDashboardPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminDashboardPage })));
+const AdminMdasPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminMdasPage })));
+const AdminSellersPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminSellersPage })));
+const AdminBuyersPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminBuyersPage })));
+const AdminStoresPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminStoresPage })));
+const AdminSettingsPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminSettingsPage })));
+const AdminReportsPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminReportsPage })));
+const AdminAuditLogsPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminAuditLogsPage })));
+const MasterDataStoresPage = lazy(() => import('../features/masterData/MasterDataPages.js').then((m) => ({ default: m.MasterDataStoresPage })));
+const MasterDataCategoriesPage = lazy(() => import('../features/masterData/MasterDataPages.js').then((m) => ({ default: m.MasterDataCategoriesPage })));
+const MasterDataTypesPage = lazy(() => import('../features/masterData/MasterDataPages.js').then((m) => ({ default: m.MasterDataTypesPage })));
+const MasterDataSellerInvitesPage = lazy(() => import('../features/masterData/MasterDataPages.js').then((m) => ({ default: m.MasterDataSellerInvitesPage })));
+const MasterDataSellerReviewPage = lazy(() => import('../features/masterData/MasterDataPages.js').then((m) => ({ default: m.MasterDataSellerReviewPage })));
+const MasterDataBuyersWaitlistPage = lazy(() => import('../features/masterData/MasterDataPages.js').then((m) => ({ default: m.MasterDataBuyersWaitlistPage })));
+const StoreWizardPage = lazy(() => import('../features/masterData/StoreWizardPage.js').then((m) => ({ default: m.StoreWizardPage })));
+const SellerOnboardingPage = lazy(() => import('../features/seller/SellerOnboardingPage.js').then((m) => ({ default: m.SellerOnboardingPage })));
+const SellerDashboardPage = lazy(() => import('../features/seller/SellerPages.js').then((m) => ({ default: m.SellerDashboardPage })));
+const SellerCatalogPage = lazy(() => import('../features/seller/SellerPages.js').then((m) => ({ default: m.SellerCatalogPage })));
+const SellerAsnPage = lazy(() => import('../features/seller/SellerPages.js').then((m) => ({ default: m.SellerAsnPage })));
+const SellerFinanceSalesPage = lazy(() => import('../features/seller/SellerPages.js').then((m) => ({ default: m.SellerFinanceSalesPage })));
+const SellerTeamProfilePage = lazy(() => import('../features/seller/SellerPages.js').then((m) => ({ default: m.SellerTeamProfilePage })));
+const StoreOrderBoardPage = lazy(() => import('../features/store/StorePages.js').then((m) => ({ default: m.StoreOrderBoardPage })));
+const StoreReceivingPage = lazy(() => import('../features/store/StorePages.js').then((m) => ({ default: m.StoreReceivingPage })));
+const StorePutawayPage = lazy(() => import('../features/store/StorePages.js').then((m) => ({ default: m.StorePutawayPage })));
+const StoreOperationsControlPage = lazy(() => import('../features/store/StorePages.js').then((m) => ({ default: m.StoreOperationsControlPage })));
 
 const WH14_ROUTE_ROLES = [...new Set([...WH14_OP_READ_ROLES, ...WH14_FIN_READ_ROLES])];
 
@@ -115,6 +146,7 @@ export function App() {
               <Route path="/forgot-password" element={<ForgotPasswordPage />} />
               <Route path="/reset-password" element={<ResetPasswordPage />} />
               <Route path="/accept-invite" element={<AcceptInvitePage />} />
+              <Route path="/seller/onboarding" element={<SellerOnboardingPage />} />
               <Route
                 path="/change-password"
                 element={
@@ -529,12 +561,44 @@ export function App() {
                 path="/portal"
                 element={
                   <ProtectedRoute allowedRoles={PORTAL_NAV_ROLES}>
-                    <ClientPortalPage />
+                    <SellerDashboardPage />
                   </ProtectedRoute>
                 }
               />
 
-              {/* Isolated Internal Developer Tools (restricted to warehouse_admin) */}
+              {/* Phase 0 Super Admin Console Routes */}
+              <Route path="/admin" element={<ProtectedRoute allowedRoles={ADMIN_ROLES}><AdminDashboardPage /></ProtectedRoute>} />
+              <Route path="/admin/mdas" element={<ProtectedRoute allowedRoles={ADMIN_ROLES}><AdminMdasPage /></ProtectedRoute>} />
+              <Route path="/admin/sellers" element={<ProtectedRoute allowedRoles={ADMIN_ROLES}><AdminSellersPage /></ProtectedRoute>} />
+              <Route path="/admin/buyers" element={<ProtectedRoute allowedRoles={ADMIN_ROLES}><AdminBuyersPage /></ProtectedRoute>} />
+              <Route path="/admin/stores" element={<ProtectedRoute allowedRoles={ADMIN_ROLES}><AdminStoresPage /></ProtectedRoute>} />
+              <Route path="/admin/settings" element={<ProtectedRoute allowedRoles={ADMIN_ROLES}><AdminSettingsPage /></ProtectedRoute>} />
+              <Route path="/admin/reports" element={<ProtectedRoute allowedRoles={ADMIN_ROLES}><AdminReportsPage /></ProtectedRoute>} />
+              <Route path="/admin/audit-logs" element={<ProtectedRoute allowedRoles={ADMIN_ROLES}><AdminAuditLogsPage /></ProtectedRoute>} />
+
+              {/* Phase 1 Master Data Admin (MDA write + Super Admin read-only) */}
+              <Route path="/master-data/stores" element={<ProtectedRoute allowedRoles={MASTER_DATA_NAV_ROLES}><MasterDataStoresPage /></ProtectedRoute>} />
+              <Route path="/master-data/stores/wizard" element={<ProtectedRoute allowedRoles={MASTER_DATA_NAV_ROLES}><StoreWizardPage /></ProtectedRoute>} />
+              <Route path="/master-data/categories" element={<ProtectedRoute allowedRoles={MASTER_DATA_NAV_ROLES}><MasterDataCategoriesPage /></ProtectedRoute>} />
+              <Route path="/master-data/masters" element={<ProtectedRoute allowedRoles={MASTER_DATA_NAV_ROLES}><MasterDataTypesPage /></ProtectedRoute>} />
+              <Route path="/master-data/invites" element={<ProtectedRoute allowedRoles={MASTER_DATA_NAV_ROLES}><MasterDataSellerInvitesPage /></ProtectedRoute>} />
+              <Route path="/master-data/review" element={<ProtectedRoute allowedRoles={MASTER_DATA_NAV_ROLES}><MasterDataSellerReviewPage /></ProtectedRoute>} />
+              <Route path="/master-data/buyers" element={<ProtectedRoute allowedRoles={MASTER_DATA_NAV_ROLES}><MasterDataBuyersWaitlistPage /></ProtectedRoute>} />
+
+              {/* Phase 2 Seller Portal */}
+              <Route path="/seller" element={<ProtectedRoute allowedRoles={SELLER_PORTAL_ROLES}><SellerDashboardPage /></ProtectedRoute>} />
+              <Route path="/seller/catalog" element={<ProtectedRoute allowedRoles={SELLER_PORTAL_ROLES}><SellerCatalogPage /></ProtectedRoute>} />
+              <Route path="/seller/asns" element={<ProtectedRoute allowedRoles={SELLER_PORTAL_ROLES}><SellerAsnPage /></ProtectedRoute>} />
+              <Route path="/seller/sales" element={<ProtectedRoute allowedRoles={SELLER_PORTAL_ROLES}><SellerFinanceSalesPage /></ProtectedRoute>} />
+              <Route path="/seller/team" element={<ProtectedRoute allowedRoles={SELLER_PORTAL_ROLES}><SellerTeamProfilePage /></ProtectedRoute>} />
+
+              {/* Phase 3 Dark Store Operations */}
+              <Route path="/store/orders" element={<ProtectedRoute allowedRoles={STORE_OPERATIONS_ROLES}><StoreOrderBoardPage /></ProtectedRoute>} />
+              <Route path="/store/receiving" element={<ProtectedRoute allowedRoles={STORE_RECEIVING_ROLES}><StoreReceivingPage /></ProtectedRoute>} />
+              <Route path="/store/putaway" element={<ProtectedRoute allowedRoles={STORE_OPERATIONS_ROLES}><StorePutawayPage /></ProtectedRoute>} />
+              <Route path="/store/inventory" element={<ProtectedRoute allowedRoles={[...STORE_MANAGER_ROLES, 'finance_admin']}><StoreOperationsControlPage /></ProtectedRoute>} />
+
+              {/* Isolated Internal Developer Tools (restricted to super_admin) */}
               <Route
                 path="/dev"
                 element={

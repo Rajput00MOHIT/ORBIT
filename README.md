@@ -1,4 +1,4 @@
-# Warehouse Kinetics
+# ORBIT — Optimized Retail & Inventory Business Intelligence Technology
 
 Multi-tenant 3PL Warehouse Management System (WMS) built as a TypeScript monorepo with a Fastify + PostgreSQL API, a React operations/client-portal web app, and a handheld barcode-scanning web app.
 

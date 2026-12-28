@@ -174,15 +174,15 @@ describe('WH-10 Packing Contracts', () => {
     expect(resp.success).toBe(true);
   });
 
-  it('reuses picking_operator and excludes receiving_operator and finance_manager (OQ-WH10-12)', () => {
+  it('reuses store_picker_packer and excludes store_receiver and finance_admin', () => {
     const valid = new Set(RoleSchema.options);
     for (const r of [...WH10_READ_ROLES, ...WH10_MANAGE_ROLES, ...WH10_EXECUTE_ROLES, ...WH10_NAV_ROLES]) {
       expect(valid.has(r)).toBe(true);
     }
-    expect(WH10_EXECUTE_ROLES).toContain('picking_operator');
-    expect(WH10_EXECUTE_ROLES).not.toContain('receiving_operator');
-    expect(WH10_READ_ROLES).not.toContain('finance_manager');
-    expect(WH10_MANAGE_ROLES).not.toContain('picking_operator');
+    expect(WH10_EXECUTE_ROLES).toContain('store_picker_packer');
+    expect(WH10_EXECUTE_ROLES).not.toContain('store_receiver');
+    expect(WH10_READ_ROLES).not.toContain('finance_admin');
+    expect(WH10_MANAGE_ROLES).not.toContain('store_picker_packer');
   });
 });
 

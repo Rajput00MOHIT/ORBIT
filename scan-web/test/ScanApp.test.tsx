@@ -15,7 +15,7 @@ const mockAuthState = {
     id: '00000000-0000-4000-8000-000000000010',
     email: 'picker@ops.local',
     fullName: 'Floor Picker',
-    roles: ['picking_operator'] as const,
+    roles: ['store_picker_packer'] as const,
     hasGlobalWarehouseAccess: false,
     warehouseIds: ['11111111-1111-4111-8111-111111111111'],
   },
@@ -30,12 +30,11 @@ const mockAuthState = {
 vi.mock('../src/app/AuthContext.js', async () => {
   const { SCAN_OPERATOR_ROLES } = await import('../src/app/AuthContext.js').catch(() => ({
     SCAN_OPERATOR_ROLES: [
-      'warehouse_admin',
-      'warehouse_manager',
-      'operations_supervisor',
-      'inventory_controller',
-      'receiving_operator',
-      'picking_operator',
+      'super_admin',
+      'master_data_admin',
+      'store_manager',
+      'store_receiver',
+      'store_picker_packer',
     ] as const,
   }));
   return {
@@ -47,7 +46,7 @@ vi.mock('../src/app/AuthContext.js', async () => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  mockAuthState.user.roles = ['picking_operator'];
+  mockAuthState.user.roles = ['store_picker_packer'];
 });
 
 describe('@ops/scan-web', () => {
@@ -67,7 +66,7 @@ describe('@ops/scan-web', () => {
   });
 
   it('filters ScanHubPage workflows by canonical operator role', () => {
-    mockAuthState.user.roles = ['receiving_operator'] as unknown as typeof mockAuthState.user.roles;
+    mockAuthState.user.roles = ['store_receiver'] as unknown as typeof mockAuthState.user.roles;
     render(
       <ToastProvider>
         <MemoryRouter>
@@ -83,7 +82,7 @@ describe('@ops/scan-web', () => {
     expect(screen.queryByText('Packing Scan')).toBeNull();
 
     cleanup();
-    mockAuthState.user.roles = ['picking_operator'];
+    mockAuthState.user.roles = ['store_picker_packer'];
     render(
       <ToastProvider>
         <MemoryRouter>
@@ -99,8 +98,8 @@ describe('@ops/scan-web', () => {
     expect(screen.getByText('Cycle Count Scan')).toBeTruthy();
   });
 
-  it('blocks viewer and finance_manager from operator scan workspace', () => {
-    mockAuthState.user.roles = ['viewer'] as unknown as typeof mockAuthState.user.roles;
+  it('blocks buyer and finance_admin from operator scan workspace', () => {
+    mockAuthState.user.roles = ['buyer'] as unknown as typeof mockAuthState.user.roles;
     render(
       <MemoryRouter>
         <ProtectedRoute>

@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { SlottingWorkspacePage } from '../src/features/slotting/SlottingWorkspacePage.js';
 
-const mockRoles = ['warehouse_admin'];
+const mockRoles = ['super_admin'];
 
 vi.mock('../src/app/AuthContext.js', () => ({
   useAuth: () => ({

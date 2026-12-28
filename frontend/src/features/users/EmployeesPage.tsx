@@ -39,18 +39,16 @@ import {
 } from '../../services/usersClient.js';
 
 const MANAGER_ALLOWED_ROLES = new Set<string>([
-  'operations_supervisor',
-  'inventory_controller',
-  'receiving_operator',
-  'picking_operator',
-  'viewer',
+  'store_manager',
+  'store_receiver',
+  'store_picker_packer',
 ]);
 
 export function EmployeesPage() {
   const { user, hasAnyRole } = useAuth();
   const { pushToast } = useToast();
   const canManage = hasAnyRole(USER_MANAGE_ROLES);
-  const isAdmin = Boolean(user?.roles.includes('warehouse_admin'));
+  const isAdmin = Boolean(user?.roles.includes('super_admin'));
 
   const [employees, setEmployees] = useState<EmployeeRecord[]>([]);
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
@@ -62,15 +60,12 @@ export function EmployeesPage() {
   const [statusFilter, setStatusFilter] = useState('');
 
 const ROLE_RESPONSIBILITIES: Record<InternalRole, string> = {
-  warehouse_admin: 'Full platform governance, warehouse setup, employee onboarding, RBAC, and all operational modules.',
-  warehouse_owner: 'Executive visibility, billing run & contract approvals, and multi-warehouse financial oversight.',
-  finance_manager: 'Client contracts, rate rules, storage snapshots, billing runs, adjustments, and financial reports.',
-  warehouse_manager: 'Inbound & outbound planning, wave release, client allocations, location setup, and operator onboarding.',
-  operations_supervisor: 'Floor supervision, GRN completion, non-self cycle count & RMA approvals, and exception resolution.',
-  inventory_controller: 'Product/SKU catalog, inventory balances, adjustments, cycle counts, and RMA quality inspection.',
-  receiving_operator: 'Inbound check-in/receiving, Scan Web GRN line counting, and putaway execution.',
-  picking_operator: 'Pick task execution, packing & LPN sealing, package labels, and dispatch loading/verification.',
-  viewer: 'Read-only access to operational dashboards, inventory, and reports within assigned warehouses.',
+  super_admin: 'Platform governance, MDA provisioning, seller & buyer oversight, and platform settings.',
+  master_data_admin: 'Dark stores, layouts, categories, commission contracts, and seller onboarding.',
+  finance_admin: 'Settlement cycles, payout approvals, commission statements, and disputes.',
+  store_manager: 'Dark store operations: staff, inventory, orders, rider assignment, and reports.',
+  store_receiver: 'Inbound arrival check-in, counting, unit stickers, and putaway execution.',
+  store_picker_packer: 'Order picking, packing, bag sealing, and rider handover.',
 };
 
   // Create Drawer
@@ -79,7 +74,7 @@ const ROLE_RESPONSIBILITIES: Record<InternalRole, string> = {
   const [newEmail, setNewEmail] = useState('');
   const [newFullName, setNewFullName] = useState('');
   const [newDepartment, setNewDepartment] = useState('');
-  const [newRole, setNewRole] = useState<InternalRole>('picking_operator');
+  const [newRole, setNewRole] = useState<InternalRole>('store_picker_packer');
   const [newGlobalAccess, setNewGlobalAccess] = useState(false);
   const [newWarehouseIds, setNewWarehouseIds] = useState<string[]>([]);
   const [newOnboardingMode, setNewOnboardingMode] = useState<'invite' | 'temporary_password'>('invite');
@@ -100,7 +95,7 @@ const ROLE_RESPONSIBILITIES: Record<InternalRole, string> = {
   const [editEmployeeId, setEditEmployeeId] = useState('');
   const [editFullName, setEditFullName] = useState('');
   const [editDepartment, setEditDepartment] = useState('');
-  const [editRole, setEditRole] = useState<InternalRole>('picking_operator');
+  const [editRole, setEditRole] = useState<InternalRole>('store_picker_packer');
   const [editGlobalAccess, setEditGlobalAccess] = useState(false);
   const [editWarehouseIds, setEditWarehouseIds] = useState<string[]>([]);
 
@@ -198,7 +193,7 @@ const ROLE_RESPONSIBILITIES: Record<InternalRole, string> = {
     setEditEmployeeId(emp.employeeId ?? '');
     setEditFullName(emp.fullName);
     setEditDepartment(emp.department ?? '');
-    setEditRole((emp.roles[0] as InternalRole) ?? 'viewer');
+    setEditRole((emp.roles[0] as InternalRole) ?? 'store_picker_packer');
     setEditGlobalAccess(emp.hasGlobalWarehouseAccess);
     setEditWarehouseIds(emp.warehouseIds);
     try {

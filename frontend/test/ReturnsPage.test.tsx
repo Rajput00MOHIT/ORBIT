@@ -6,7 +6,7 @@ import { ToastProvider } from '@ops/ui';
 import { ReturnsWorkspacePage } from '../src/features/returns/ReturnsWorkspacePage.js';
 import { RmaDetailPage } from '../src/features/returns/RmaDetailPage.js';
 
-let mockRoles: string[] = ['receiving_operator'];
+let mockRoles: string[] = ['store_receiver'];
 const mockUserId = '33333333-3333-4333-8333-333333333333';
 const otherUserId = '99999999-9999-4999-8999-999999999991';
 
@@ -118,7 +118,7 @@ const baseRma = {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  mockRoles = ['receiving_operator'];
+  mockRoles = ['store_receiver'];
 });
 
 describe('WH-12 Returns & RMA Frontend Workspace', () => {
@@ -313,7 +313,7 @@ describe('WH-12 Returns & RMA Frontend Workspace', () => {
       ],
     };
 
-    mockRoles = ['warehouse_manager'];
+    mockRoles = ['store_manager'];
     const fetchMock = vi.fn(async (url: string) => {
       if (url.endsWith(`/api/v1/returns/rmas/${RMA_ID}`)) {
         return jsonResponse({ success: true, data: holdRma });

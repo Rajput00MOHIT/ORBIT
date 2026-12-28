@@ -240,6 +240,49 @@ export class LabelRepository {
         };
       }
 
+      case 'unit_sticker': {
+        const sql = `
+          SELECT p.*, c.code AS client_code
+          FROM products p
+          LEFT JOIN clients c ON c.id = p.client_id
+          WHERE p.id::text = $1 OR p.sku_code = $1
+          LIMIT 1
+        `;
+        const res = await db.query(sql, [entityId]);
+        const prod = res.rows[0];
+        if (!prod) {
+          // Allow standalone unit sticker generation in Phase 0 test print before Phase 3 unit_labels table exists
+          return {
+            entityType: 'unit_sticker',
+            entityId,
+            entityReference: entityId,
+            title: entityId,
+            subtitle: 'WKQC Unit Sticker (50x25mm)',
+            barcodeValue: entityId,
+            qrPayload: `UNIT:${entityId}`,
+            metadata: {
+              unitId: entityId,
+              labelSize: '50x25mm',
+            },
+          };
+        }
+        return {
+          entityType: 'unit_sticker',
+          entityId: prod.id,
+          entityReference: prod.sku_code,
+          title: prod.name,
+          subtitle: `${prod.sku_code} | ${prod.client_code ?? 'SELLER'}`,
+          barcodeValue: prod.sku_code,
+          qrPayload: `UNIT:${prod.sku_code}`,
+          metadata: {
+            skuCode: prod.sku_code,
+            productName: prod.name,
+            clientCode: prod.client_code,
+            labelSize: '50x25mm',
+          },
+        };
+      }
+
       case 'gate_pass': {
         const sql = `
           SELECT gp.*

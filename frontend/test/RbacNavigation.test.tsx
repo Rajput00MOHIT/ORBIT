@@ -15,7 +15,7 @@ import {
   resolveDefaultLandingPath,
 } from '@ops/contracts';
 
-let currentRoles: Role[] = ['warehouse_admin'];
+let currentRoles: Role[] = ['super_admin'];
 
 vi.mock('../src/app/AuthContext.js', () => ({
   useAuth: () => ({
@@ -29,6 +29,7 @@ vi.mock('../src/app/AuthContext.js', () => ({
       warehouseIds: [],
     },
     errorMessage: null,
+    feature3plModules: false,
     login: vi.fn(),
     logout: vi.fn(),
     refreshSession: vi.fn(),
@@ -53,57 +54,41 @@ describe('RBAC-01 Navigation & Route Guards', () => {
     cleanup();
   });
 
-  it('shows Putaway, Movements, Picking, Packing, and Shipping to picking_operator (hides Warehouses, Clients, Products, Receiving, Stock, Orders)', () => {
-    renderShellWithRole('picking_operator');
-    expect(screen.getByText('Putaway')).toBeTruthy();
-    expect(screen.getByText('Movements')).toBeTruthy();
-    expect(screen.getByText('Picking')).toBeTruthy();
-    expect(screen.getByText('Packing')).toBeTruthy();
-    expect(screen.getByText('Shipping')).toBeTruthy();
-    expect(screen.queryByText('Warehouses')).toBeNull();
-    expect(screen.queryByText('Clients')).toBeNull();
-    expect(screen.queryByText('Products')).toBeNull();
-    expect(screen.queryByText('Receiving')).toBeNull();
-    expect(screen.queryByText('Stock')).toBeNull();
-    expect(screen.queryByText('Orders')).toBeNull();
+  it('shows Order Board & Smart Putaway to store_picker_packer (hides Dock Receiving, Dark Stores, Admin Dashboard)', () => {
+    renderShellWithRole('store_picker_packer');
+    expect(screen.getByText('Order Board & Dispatch')).toBeTruthy();
+    expect(screen.getByText('Smart Putaway')).toBeTruthy();
+    expect(screen.queryByText('Dock Receiving')).toBeNull();
+    expect(screen.queryByText('Dark Stores')).toBeNull();
+    expect(screen.queryByText('Admin Dashboard')).toBeNull();
   });
 
-  it('shows only Receiving, Putaway, and Movements to receiving_operator', () => {
-    renderShellWithRole('receiving_operator');
-    expect(screen.getByText('Receiving')).toBeTruthy();
-    expect(screen.getByText('Putaway')).toBeTruthy();
-    expect(screen.getByText('Movements')).toBeTruthy();
-    expect(screen.queryByText('Warehouses')).toBeNull();
-    expect(screen.queryByText('Stock')).toBeNull();
-    expect(screen.queryByText('Orders')).toBeNull();
-    expect(screen.queryByText('Packing')).toBeNull();
-    expect(screen.queryByText('Shipping')).toBeNull();
+  it('shows Dock Receiving & Smart Putaway to store_receiver (hides Order Board)', () => {
+    renderShellWithRole('store_receiver');
+    expect(screen.getByText('Dock Receiving')).toBeTruthy();
+    expect(screen.getByText('Smart Putaway')).toBeTruthy();
+    expect(screen.queryByText('Order Board & Dispatch')).toBeNull();
+    expect(screen.queryByText('Dark Stores')).toBeNull();
   });
 
-  it('shows Clients, Stock, and Orders to finance_manager (hides Movements)', () => {
-    renderShellWithRole('finance_manager');
-    expect(screen.getByText('Clients')).toBeTruthy();
-    expect(screen.getByText('Stock')).toBeTruthy();
-    expect(screen.getByText('Orders')).toBeTruthy();
-    expect(screen.queryByText('Warehouses')).toBeNull();
-    expect(screen.queryByText('Receiving')).toBeNull();
-    expect(screen.queryByText('Putaway')).toBeNull();
-    expect(screen.queryByText('Movements')).toBeNull();
+  it('shows Order Board & Inventory/Riders to finance_admin (hides Dock Receiving)', () => {
+    renderShellWithRole('finance_admin');
+    expect(screen.getByText('Order Board & Dispatch')).toBeTruthy();
+    expect(screen.getByText('Inventory, Riders & Staff')).toBeTruthy();
+    expect(screen.queryByText('Dock Receiving')).toBeNull();
+    expect(screen.queryByText('Dark Stores')).toBeNull();
   });
 
-  it('shows Products, Receiving, Putaway, Stock, and Orders to inventory_controller (hides Warehouses & Clients)', () => {
-    renderShellWithRole('inventory_controller');
-    expect(screen.getByText('Products')).toBeTruthy();
-    expect(screen.getByText('Receiving')).toBeTruthy();
-    expect(screen.getByText('Putaway')).toBeTruthy();
-    expect(screen.getByText('Stock')).toBeTruthy();
-    expect(screen.getByText('Orders')).toBeTruthy();
-    expect(screen.queryByText('Warehouses')).toBeNull();
-    expect(screen.queryByText('Clients')).toBeNull();
+  it('shows all Dark Store Ops modules to store_manager', () => {
+    renderShellWithRole('store_manager');
+    expect(screen.getByText('Order Board & Dispatch')).toBeTruthy();
+    expect(screen.getByText('Dock Receiving')).toBeTruthy();
+    expect(screen.getByText('Smart Putaway')).toBeTruthy();
+    expect(screen.getByText('Inventory, Riders & Staff')).toBeTruthy();
   });
 
   it('denies non-admin access to /dev tools and denies operator access to /warehouses & /inventory', () => {
-    currentRoles = ['picking_operator'];
+    currentRoles = ['store_picker_packer'];
     const { rerender } = render(
       <MemoryRouter>
         <ProtectedRoute allowedRoles={DEV_TOOL_ROLES}>
@@ -131,7 +116,7 @@ describe('RBAC-01 Navigation & Route Guards', () => {
     );
     expect(screen.getByText('Access denied')).toBeTruthy();
 
-    currentRoles = ['finance_manager'];
+    currentRoles = ['finance_admin'];
     rerender(
       <MemoryRouter>
         <ProtectedRoute allowedRoles={WH07_NAV_ROLES}>
@@ -141,7 +126,7 @@ describe('RBAC-01 Navigation & Route Guards', () => {
     );
     expect(screen.getByText('Access denied')).toBeTruthy();
 
-    currentRoles = ['picking_operator'];
+    currentRoles = ['store_picker_packer'];
     rerender(
       <MemoryRouter>
         <ProtectedRoute allowedRoles={WH08_NAV_ROLES}>
@@ -151,7 +136,7 @@ describe('RBAC-01 Navigation & Route Guards', () => {
     );
     expect(screen.getByText('Access denied')).toBeTruthy();
 
-    currentRoles = ['receiving_operator'];
+    currentRoles = ['store_receiver'];
     rerender(
       <MemoryRouter>
         <ProtectedRoute allowedRoles={WH09_NAV_ROLES}>
@@ -162,18 +147,16 @@ describe('RBAC-01 Navigation & Route Guards', () => {
     expect(screen.getByText('Access denied')).toBeTruthy();
   });
 
-  it('resolves authoritative default landing paths for all 9 canonical roles', () => {
+  it('resolves authoritative default landing paths for WKQC canonical roles', () => {
     const checkRole = (role: Role) => (allowed: readonly Role[]) => allowed.includes(role);
 
-    expect(resolveDefaultLandingPath(checkRole('warehouse_admin'))).toBe('/dashboard');
-    expect(resolveDefaultLandingPath(checkRole('warehouse_owner'))).toBe('/dashboard');
-    expect(resolveDefaultLandingPath(checkRole('warehouse_manager'))).toBe('/dashboard');
-    expect(resolveDefaultLandingPath(checkRole('operations_supervisor'))).toBe('/dashboard');
-    expect(resolveDefaultLandingPath(checkRole('viewer'))).toBe('/dashboard');
-    expect(resolveDefaultLandingPath(checkRole('finance_manager'))).toBe('/dashboard');
-    expect(resolveDefaultLandingPath(checkRole('inventory_controller'))).toBe('/dashboard');
-    expect(resolveDefaultLandingPath(checkRole('receiving_operator'))).toBe('/dashboard');
-    expect(resolveDefaultLandingPath(checkRole('picking_operator'))).toBe('/dashboard');
-    expect(resolveDefaultLandingPath(checkRole('client_user'))).toBe('/portal');
+    expect(resolveDefaultLandingPath(checkRole('super_admin'))).toBe('/admin');
+    expect(resolveDefaultLandingPath(checkRole('master_data_admin'))).toBe('/master-data/stores');
+    expect(resolveDefaultLandingPath(checkRole('store_manager'))).toBe('/store/orders');
+    expect(resolveDefaultLandingPath(checkRole('finance_admin'))).toBe('/store/orders');
+    expect(resolveDefaultLandingPath(checkRole('store_receiver'))).toBe('/store/receiving');
+    expect(resolveDefaultLandingPath(checkRole('store_picker_packer'))).toBe('/store/orders');
+    expect(resolveDefaultLandingPath(checkRole('seller_owner'))).toBe('/portal');
+    expect(resolveDefaultLandingPath(checkRole('seller_staff'))).toBe('/portal');
   });
 });

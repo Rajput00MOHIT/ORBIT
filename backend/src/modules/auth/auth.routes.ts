@@ -5,6 +5,9 @@ import {
   ChangePasswordRequestSchema,
   ForgotPasswordRequestSchema,
   LoginRequestSchema,
+  OtpRequestSchema,
+  OtpVerifyRequestSchema,
+  RefreshTokenRequestSchema,
   ResetPasswordRequestSchema,
 } from '@ops/contracts';
 import type { AppConfig } from '../../config/env.js';
@@ -17,6 +20,7 @@ import {
 import { AppError } from '../../utils/errors.js';
 import { AuthService } from './auth.service.js';
 import { OidcVerificationService } from './oidc.service.js';
+import { OtpAuthService, OtpRateLimitError } from './otp.service.js';
 
 const AUTH_RATE_WINDOW_MS = 60_000;
 const AUTH_RATE_MAX_ATTEMPTS = 20;
@@ -87,6 +91,7 @@ export function registerAuthRoutes(
 ): void {
   const authService = new AuthService(pool);
   const oidcService = new OidcVerificationService();
+  const otpService = new OtpAuthService(pool, config);
 
   app.post('/api/v1/auth/login', async (request, reply) => {
     const body = LoginRequestSchema.extend({
@@ -206,7 +211,10 @@ export function registerAuthRoutes(
             roles: p.roles,
             hasGlobalWarehouseAccess: p.hasGlobalWarehouseAccess,
             warehouseIds: p.warehouseIds,
+            storeIds: p.storeIds ?? p.warehouseIds,
             clientIds: p.clientIds ?? [],
+            sellerIds: p.sellerIds ?? p.clientIds ?? [],
+            principalType: p.principalType ?? 'staff',
             mustChangePassword: Boolean(p.mustChangePassword),
             employeeId: p.employeeId ?? null,
             department: p.department ?? null,
@@ -361,4 +369,65 @@ export function registerAuthRoutes(
       };
     },
   );
+
+  // Mobile OTP Auth for buyer & rider (FR-0.05, AC-0.06)
+  const handleOtpRequest = async (
+    request: { body: unknown; id: string },
+    reply: { header: (k: string, v: string) => unknown },
+    forcedRole?: 'buyer' | 'rider',
+  ) => {
+    const parsed = OtpRequestSchema.parse(request.body);
+    const role = forcedRole ?? parsed.role;
+    try {
+      const data = await otpService.requestOtp(parsed.phone, role);
+      return {
+        success: true,
+        data,
+        meta: { requestId: request.id, timestamp: new Date().toISOString() },
+      };
+    } catch (err) {
+      if (err instanceof OtpRateLimitError) {
+        reply.header('Retry-After', String(err.retryAfterSeconds));
+      }
+      throw err;
+    }
+  };
+
+  const handleOtpVerify = async (
+    request: { body: unknown; id: string },
+    forcedRole?: 'buyer' | 'rider',
+  ) => {
+    const parsed = OtpVerifyRequestSchema.parse(request.body);
+    const data = await otpService.verifyOtp({
+      ...parsed,
+      role: forcedRole ?? parsed.role,
+    });
+    return {
+      success: true,
+      data,
+      meta: { requestId: request.id, timestamp: new Date().toISOString() },
+    };
+  };
+
+  const handleRefresh = async (request: { body: unknown; id: string }) => {
+    const body = RefreshTokenRequestSchema.parse(request.body);
+    const data = await otpService.refreshTokens(body.refreshToken);
+    return {
+      success: true,
+      data,
+      meta: { requestId: request.id, timestamp: new Date().toISOString() },
+    };
+  };
+
+  app.post('/api/v1/auth/otp/request', (req, reply) => handleOtpRequest(req, reply));
+  app.post('/api/v1/auth/otp/verify', (req) => handleOtpVerify(req));
+  app.post('/api/v1/auth/otp/refresh', (req) => handleRefresh(req));
+
+  app.post('/api/v1/buyer/auth/otp', (req, reply) => handleOtpRequest(req, reply, 'buyer'));
+  app.post('/api/v1/buyer/auth/verify', (req) => handleOtpVerify(req, 'buyer'));
+  app.post('/api/v1/buyer/auth/refresh', (req) => handleRefresh(req));
+
+  app.post('/api/v1/rider/auth/otp', (req, reply) => handleOtpRequest(req, reply, 'rider'));
+  app.post('/api/v1/rider/auth/verify', (req) => handleOtpVerify(req, 'rider'));
+  app.post('/api/v1/rider/auth/refresh', (req) => handleRefresh(req));
 }

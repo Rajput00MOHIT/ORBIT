@@ -38,12 +38,17 @@ function AuthCardShell({ title, subtitle, children }: { title: string; subtitle:
         >
           <img
             src="/wk-logo.png"
-            alt="Warehouse Kinetics"
+            alt="ORBIT"
             style={{ width: 30, height: 30, objectFit: 'contain' }}
           />
-          <span style={{ fontSize: 'var(--text-lg)', fontWeight: 700, color: 'var(--color-text-primary)' }}>
-            Warehouse Kinetics
-          </span>
+          <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <span style={{ fontSize: 'var(--text-lg)', fontWeight: 700, color: 'var(--color-text-primary)', lineHeight: 1.2 }}>
+              ORBIT
+            </span>
+            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>
+              Optimized Retail &amp; Inventory Business Intelligence Technology
+            </span>
+          </div>
         </div>
         <Card>
           <CardHeader title={title} description={subtitle} />

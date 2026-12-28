@@ -545,7 +545,7 @@ export class Wh15Service {
 
     const machinePrincipal: RequestPrincipal = {
       userId: connector.created_by,
-      roles: ['warehouse_admin'],
+      roles: ['super_admin'],
       hasGlobalWarehouseAccess: false,
       warehouseIds: [connector.warehouse_id],
     };

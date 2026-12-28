@@ -213,6 +213,8 @@ export const ProductSchema = z.object({
   discontinuationReason: z.string().nullable(),
   primaryBarcode: z.string().nullable().optional(),
   primaryImageUrl: z.string().nullable().optional(),
+  mrp: z.number().nullable().optional(),
+  sellingPrice: z.number().nullable().optional(),
   dataSource: DataSourceSchema.optional(),
   createdAt: IsoTimestampSchema,
   updatedAt: IsoTimestampSchema,

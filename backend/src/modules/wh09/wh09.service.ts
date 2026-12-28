@@ -829,7 +829,7 @@ export class Wh09Service {
         const wh10Service = new Wh10Service(this.pool);
         const autoPrincipal: RequestPrincipal = {
           ...principal,
-          roles: ['warehouse_admin'],
+          roles: ['super_admin'],
           hasGlobalWarehouseAccess: true,
         };
         await wh10Service.materializePackTask(

@@ -6,7 +6,7 @@ import { ToastProvider } from '@ops/ui';
 import { PickingWorkspacePage } from '../src/features/picking/PickingWorkspacePage.js';
 import { PickTaskDetailPage } from '../src/features/picking/PickTaskDetailPage.js';
 
-let mockRoles: string[] = ['picking_operator'];
+let mockRoles: string[] = ['store_picker_packer'];
 const mockUserId = '33333333-3333-4333-8333-333333333333';
 
 vi.mock('../src/app/AuthContext.js', () => ({
@@ -111,7 +111,7 @@ describe('WH-09 Picking Frontend Workspace & Detail (M09-E01)', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    mockRoles = ['picking_operator'];
+    mockRoles = ['store_picker_packer'];
   });
 
   it('renders loading, task list, and role-gated Materialize button visibility', async () => {
@@ -223,7 +223,7 @@ describe('WH-09 Picking Frontend Workspace & Detail (M09-E01)', () => {
   });
 
   it('WMS-UX01: renders quick status pills, searchable OrderLookup in materialize drawer, and task lifecycle progression', async () => {
-    mockRoles = ['warehouse_manager'];
+    mockRoles = ['store_manager'];
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);

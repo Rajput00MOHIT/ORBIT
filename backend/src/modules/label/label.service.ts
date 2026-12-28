@@ -80,12 +80,16 @@ export class LabelService {
 
     // Determine default size if not provided
     const labelSize: LabelSize = input.labelSize ||
-      (input.entityType === 'package' || input.entityType === 'gate_pass' ? '4x6' : '4x2');
+      (input.entityType === 'unit_sticker'
+        ? '50x25mm'
+        : input.entityType === 'package' || input.entityType === 'gate_pass'
+          ? '4x6'
+          : '4x2');
     const format: LabelFormat = input.format || 'svg';
 
     // Generate Barcode SVG & QR SVG
     const barcodeSvg = generateCode128Svg(entity.barcodeValue, {
-      height: labelSize === '2x1' ? 40 : 65,
+      height: labelSize === '2x1' || labelSize === '50x25mm' ? 40 : 65,
       barWidth: labelSize === '4x6' ? 3 : 2,
       includeText: true,
     });

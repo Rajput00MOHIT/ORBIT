@@ -6,7 +6,7 @@ import { ToastProvider } from '@ops/ui';
 import { DispatchWorkspacePage } from '../src/features/dispatch/DispatchWorkspacePage.js';
 import { ShipmentDetailPage } from '../src/features/dispatch/ShipmentDetailPage.js';
 
-let mockRoles: string[] = ['picking_operator'];
+let mockRoles: string[] = ['store_picker_packer'];
 const mockUserId = '33333333-3333-4333-8333-333333333333';
 const otherUserId = '99999999-9999-4999-8999-999999999991';
 
@@ -123,7 +123,7 @@ describe('WH-11 Dispatch Frontend Workspace & Detail (WH11-E01)', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    mockRoles = ['picking_operator'];
+    mockRoles = ['store_picker_packer'];
   });
 
   it('renders shipment queue, role-gated Create Shipment/Load buttons, error retry, and empty state', async () => {
@@ -167,7 +167,7 @@ describe('WH-11 Dispatch Frontend Workspace & Detail (WH11-E01)', () => {
     await waitFor(() => expect(screen.getByText('SHP-1001')).toBeTruthy());
     expect(screen.queryByText('Create Shipment')).toBeNull();
 
-    mockRoles = ['warehouse_manager'];
+    mockRoles = ['store_manager'];
     mode = 'err';
     rerender(
       <ToastProvider>
@@ -300,7 +300,7 @@ describe('WH-11 Dispatch Frontend Workspace & Detail (WH11-E01)', () => {
   });
 
   it('shows pre-dispatch cancel warning, blocks self-resolution, and surfaces 409 conflict errors', async () => {
-    mockRoles = ['warehouse_manager'];
+    mockRoles = ['store_manager'];
     const selfExc = {
       id: EXC_ID,
       shipmentId: SHIPMENT_ID,

@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { Role } from '@ops/contracts';
+import { normalizeRole, type Role } from '@ops/contracts';
 import type { SqlQueryable } from '../../db/connection.js';
 
 export interface UserRow {
@@ -94,11 +94,14 @@ export class AuthRepository {
   }
 
   public async listUserRoles(db: SqlQueryable, userId: string): Promise<Role[]> {
-    const res = await db.query<{ role: Role }>(
+    const res = await db.query<{ role: string }>(
       `SELECT role FROM user_roles WHERE user_id = $1 ORDER BY role ASC`,
       [userId],
     );
-    return res.rows.map((r) => r.role);
+    const normalized = res.rows
+      .map((r) => normalizeRole(r.role))
+      .filter((r): r is Role => r !== null);
+    return Array.from(new Set(normalized));
   }
 
   public async listUserWarehouseIds(db: SqlQueryable, userId: string): Promise<string[]> {

@@ -122,7 +122,7 @@ describe('Module 00 Auth, Sessions, CSRF & Warehouse Scope', () => {
     });
     expect(loginRes.statusCode).toBe(200);
     const loginBody = loginRes.json();
-    expect(loginBody.data.user.roles).toEqual(['warehouse_admin']);
+    expect(loginBody.data.user.roles).toEqual(['super_admin']);
     const csrfToken = loginBody.data.csrfToken as string;
     const setCookie = loginRes.headers['set-cookie'] as string;
     expect(setCookie).toContain('ops_session=');
@@ -291,7 +291,7 @@ describe('Module 00 Auth, Sessions, CSRF & Warehouse Scope', () => {
     expect(code).toMatch(/^\d{6}$/);
     expect(verifyTotpCode(secret, code, now)).toBe(true);
     expect(verifyTotpCode(secret, '000000', now)).toBe(false);
-    expect(buildOtpAuthUri({ issuer: 'WarehouseKinetics', accountEmail: 'admin@test.local', secret })).toContain(
+    expect(buildOtpAuthUri({ issuer: 'ORBIT', accountEmail: 'admin@test.local', secret })).toContain(
       `secret=${secret}`,
     );
 

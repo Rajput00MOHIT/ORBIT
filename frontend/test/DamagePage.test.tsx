@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { DamageWorkspacePage } from '../src/features/damage/DamageWorkspacePage.js';
 
-let mockRoles: string[] = ['warehouse_admin'];
+let mockRoles: string[] = ['super_admin'];
 const mockUserId = '11111111-1111-4111-8111-111111111111';
 const WH_ID = '22222222-2222-4222-8222-222222222222';
 const INCIDENT_ID = '33333333-3333-4333-8333-333333333333';
@@ -124,7 +124,7 @@ const mockIncidents = [
         toStatus: 'reported',
         actorId: 'user-operator',
         actorName: 'Bob Operator',
-        actorRole: 'inventory_controller',
+        actorRole: 'store_manager',
         notes: 'Forklift crushed outer carton.',
         metadata: {},
         createdAt: '2026-11-30T10:00:00Z',
@@ -137,7 +137,7 @@ const mockIncidents = [
         toStatus: 'pending_approval',
         actorId: 'user-qa',
         actorName: 'Alice Inspector',
-        actorRole: 'operations_supervisor',
+        actorRole: 'store_manager',
         notes: 'Repack and return to stock.',
         metadata: {},
         createdAt: '2026-11-30T11:00:00Z',
@@ -201,7 +201,7 @@ describe('DamageWorkspacePage UI Integration Tests', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    mockRoles = ['warehouse_admin'];
+    mockRoles = ['super_admin'];
   });
 
   it('1. Renders Damage & Disposition workspace with KPI cards', async () => {

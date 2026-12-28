@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { LabourWorkspacePage } from '../src/features/labour/LabourWorkspacePage.js';
 
-let mockRoles: string[] = ['warehouse_admin'];
+let mockRoles: string[] = ['super_admin'];
 const mockUserId = '11111111-1111-4111-8111-111111111111';
 const WH_ID = '22222222-2222-4222-8222-222222222222';
 const SHIFT_ID = '33333333-3333-4333-8333-333333333333';
@@ -77,7 +77,7 @@ const baseShiftSchedule = {
       userId: mockUserId,
       workerName: 'Labour Admin',
       workerEmail: 'admin@ops.local',
-      assignedRole: 'picking_operator',
+      assignedRole: 'store_picker_packer',
       assignedZoneId: null,
       assignedZoneCode: null,
       attendanceStatus: 'scheduled',
@@ -98,12 +98,12 @@ const baseWorkforce = [
     userId: mockUserId,
     fullName: 'Labour Admin',
     email: 'admin@ops.local',
-    roles: ['warehouse_admin'],
+    roles: ['super_admin'],
     warehouseIds: [WH_ID],
     hasGlobalAccess: true,
     badgeNumber: 'BADGE-001',
     phoneNumber: '+15551234567',
-    primaryRole: 'operations_supervisor',
+    primaryRole: 'store_manager',
     skills: ['forklift_certified', 'rf_scanning'],
     employmentType: 'full_time',
     status: 'active',
@@ -128,7 +128,7 @@ describe('WMS-LABOUR01: Labour & Shift Management Workspace Page', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    mockRoles = ['warehouse_admin'];
+    mockRoles = ['super_admin'];
   });
 
   it('renders operational KPIs and shift schedules list', async () => {

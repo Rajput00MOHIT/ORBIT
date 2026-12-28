@@ -6,7 +6,7 @@ import { ToastProvider } from '@ops/ui';
 import { MovementsWorkspacePage } from '../src/features/movements/MovementsWorkspacePage.js';
 import { MovementTaskDetailPage } from '../src/features/movements/MovementTaskDetailPage.js';
 
-let mockRoles: string[] = ['warehouse_manager'];
+let mockRoles: string[] = ['store_manager'];
 let mockUserId = '33333333-3333-4333-8333-333333333333';
 
 vi.mock('../src/app/AuthContext.js', () => ({
@@ -96,7 +96,7 @@ describe('Movements & Replenishment Workspace (WH-07)', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    mockRoles = ['warehouse_manager'];
+    mockRoles = ['store_manager'];
     mockUserId = '33333333-3333-4333-8333-333333333333';
   });
 
@@ -144,7 +144,7 @@ describe('Movements & Replenishment Workspace (WH-07)', () => {
 
     // picking_operator sees Ad-Hoc Transfer, not manager actions
     cleanup();
-    mockRoles = ['picking_operator'];
+    mockRoles = ['store_picker_packer'];
     render(
       <ToastProvider>
         <MemoryRouter>

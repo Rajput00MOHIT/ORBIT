@@ -110,6 +110,7 @@ export class AuthService {
     });
     await this.repo.touchLastLogin(pool, user.id);
 
+    const isSeller = roles.some((r) => r === 'seller_owner' || r === 'seller_staff');
     const authUser: AuthUser = {
       id: user.id,
       email: user.email,
@@ -117,7 +118,10 @@ export class AuthService {
       roles,
       hasGlobalWarehouseAccess: user.has_global_warehouse_access,
       warehouseIds,
+      storeIds: warehouseIds,
       clientIds,
+      sellerIds: clientIds,
+      principalType: isSeller ? 'seller' : 'staff',
       mustChangePassword: Boolean(user.must_change_password),
       employeeId: user.employee_id ?? null,
       department: user.department ?? null,
@@ -151,6 +155,7 @@ export class AuthService {
       this.repo.listUserClientIds(this.pool, row.user_id),
     ]);
 
+    const isSeller = roles.some((r) => r === 'seller_owner' || r === 'seller_staff');
     return {
       principal: {
         userId: row.user_id,
@@ -159,7 +164,10 @@ export class AuthService {
         roles,
         hasGlobalWarehouseAccess: row.has_global_warehouse_access,
         warehouseIds,
+        storeIds: warehouseIds,
         clientIds,
+        sellerIds: clientIds,
+        principalType: isSeller ? 'seller' : 'staff',
         mustChangePassword: Boolean(row.must_change_password),
         employeeId: row.employee_id ?? null,
         department: row.department ?? null,
@@ -244,13 +252,13 @@ export class AuthService {
         channels: ['email'],
         recipientUserId: user.id,
         recipientAddress: user.email,
-        subject: 'Warehouse Kinetics — Reset Your Password',
-        body: `Hello ${user.full_name},\n\nWe received a request to reset your Warehouse Kinetics password.\n\nClick this link to choose a new password (valid for 60 minutes):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
+        subject: 'ORBIT — Reset Your Password',
+        body: `Hello ${user.full_name},\n\nWe received a request to reset your ORBIT password.\n\nClick this link to choose a new password (valid for 60 minutes):\n${resetUrl}\n\nIf you did not request this, you can safely ignore this email.`,
         payload: {
           userId: user.id,
           expiresAt,
           resetUrl,
-          html: `<div style="font-family:sans-serif;line-height:1.6;color:#1e293b"><h3>Reset Your Password</h3><p>Hello ${user.full_name},</p><p>We received a request to reset your Warehouse Kinetics password. Click the button below to choose a new password (valid for 60 minutes):</p><p style="margin:20px 0"><a href="${resetUrl}" style="background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600">Reset Password</a></p><p style="font-size:12px;color:#64748b">If you did not request this, you can safely ignore this email.</p></div>`,
+          html: `<div style="font-family:sans-serif;line-height:1.6;color:#1e293b"><h3>Reset Your Password</h3><p>Hello ${user.full_name},</p><p>We received a request to reset your ORBIT password. Click the button below to choose a new password (valid for 60 minutes):</p><p style="margin:20px 0"><a href="${resetUrl}" style="background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600">Reset Password</a></p><p style="font-size:12px;color:#64748b">If you did not request this, you can safely ignore this email.</p></div>`,
         },
       });
     } catch {
@@ -409,8 +417,8 @@ export class AuthService {
         channels: ['email'],
         recipientUserId: result.userId,
         recipientAddress: result.email,
-        subject: 'Warehouse Kinetics — Account Activated & Onboarding Confirmed',
-        body: `Hello ${result.fullName || result.email},\n\nYour Warehouse Kinetics WMS account (${result.email}) is now active.\n\nSign in here: ${loginUrl}`,
+        subject: 'ORBIT — Account Activated & Onboarding Confirmed',
+        body: `Hello ${result.fullName || result.email},\n\nYour ORBIT account (${result.email}) is now active.\n\nSign in here: ${loginUrl}`,
         payload: { userId: result.userId, email: result.email, loginUrl },
       });
     } catch {
@@ -502,7 +510,7 @@ export class AuthService {
     ]);
     return {
       secret,
-      otpauthUri: buildOtpAuthUri({ issuer: 'WarehouseKinetics', accountEmail: user.email, secret }),
+      otpauthUri: buildOtpAuthUri({ issuer: 'ORBIT', accountEmail: user.email, secret }),
     };
   }
 

@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { GateWorkspacePage } from '../src/features/gate/GateWorkspacePage.js';
 
-let mockRoles: string[] = ['warehouse_admin'];
+let mockRoles: string[] = ['super_admin'];
 const mockUserId = '11111111-1111-4111-8111-111111111111';
 const WH_ID = '22222222-2222-4222-8222-222222222222';
 const DOCK_ID = '33333333-3333-4333-8333-333333333333';
@@ -97,7 +97,7 @@ const baseGatePass = {
       toYardSlot: 'SLOT-A1',
       notes: 'Initial registration',
       actorId: mockUserId,
-      actorRole: 'warehouse_admin',
+      actorRole: 'super_admin',
       createdAt: '2026-11-30T10:00:00Z',
     },
   ],
@@ -143,7 +143,7 @@ describe('GateWorkspacePage', () => {
   });
 
   it('renders Gate & Yard Management page with KPI summary cards and table', async () => {
-    mockRoles = ['warehouse_admin'];
+    mockRoles = ['super_admin'];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes('/api/v1/gate/summary')) {
@@ -176,7 +176,7 @@ describe('GateWorkspacePage', () => {
   });
 
   it('opens pass detail drawer and displays gate movement audit timeline', async () => {
-    mockRoles = ['warehouse_admin'];
+    mockRoles = ['super_admin'];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes('/api/v1/gate/summary')) {
@@ -216,7 +216,7 @@ describe('GateWorkspacePage', () => {
   });
 
   it('navigates to Docks Overview tab and renders dock bay occupancy', async () => {
-    mockRoles = ['warehouse_admin'];
+    mockRoles = ['super_admin'];
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
       const url = String(input);
       if (url.includes('/api/v1/gate/summary')) {

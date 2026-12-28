@@ -11,13 +11,12 @@ import {
 
 describe('WH-14 Reporting Contracts & Guardrails', () => {
   it('enforces OQ-WH14-07 financial RBAC separation', () => {
-    expect(WH14_FIN_READ_ROLES).toEqual(['warehouse_admin', 'warehouse_owner', 'finance_manager']);
-    expect(WH14_FIN_READ_ROLES).not.toContain('warehouse_manager');
-    expect(WH14_FIN_READ_ROLES).not.toContain('viewer');
-    expect(WH14_OP_READ_ROLES).toContain('warehouse_manager');
-    expect(WH14_OP_READ_ROLES).toContain('viewer');
-    expect(WH14_OP_READ_ROLES).not.toContain('picking_operator');
-    expect(WH14_OP_READ_ROLES).not.toContain('receiving_operator');
+    expect(WH14_FIN_READ_ROLES).toEqual(['super_admin', 'master_data_admin', 'finance_admin']);
+    expect(WH14_FIN_READ_ROLES).not.toContain('store_manager');
+    expect(WH14_OP_READ_ROLES).toContain('store_manager');
+    expect(WH14_OP_READ_ROLES).toContain('master_data_admin');
+    expect(WH14_OP_READ_ROLES).not.toContain('store_picker_packer');
+    expect(WH14_OP_READ_ROLES).not.toContain('store_receiver');
   });
 
   it('enforces 365-day maximum screen reporting window and valid ordering', () => {

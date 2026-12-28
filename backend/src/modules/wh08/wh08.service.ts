@@ -1267,7 +1267,7 @@ export class Wh08Service {
       const wh09Service = new Wh09Service(pool);
       const autoPrincipal: RequestPrincipal = {
         ...principal,
-        roles: ['warehouse_admin'],
+        roles: ['super_admin'],
         hasGlobalWarehouseAccess: true,
       };
       await wh09Service.materializePickTask(autoPrincipal, { orderId }, actor);

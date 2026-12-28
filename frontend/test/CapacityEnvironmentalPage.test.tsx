@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { CapacityEnvironmentalPage } from '../src/features/capacity/CapacityEnvironmentalPage.js';
 
-const mockRoles = ['warehouse_admin', 'operator'];
+const mockRoles = ['super_admin', 'operator'];
 
 vi.mock('../src/app/AuthContext.js', () => ({
   useAuth: () => ({

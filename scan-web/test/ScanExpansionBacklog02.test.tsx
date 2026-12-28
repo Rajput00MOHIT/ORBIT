@@ -8,13 +8,10 @@ import { ScanMovementsPage } from '../src/features/movements/ScanMovementsPage.j
 import { ScanReturnsPage } from '../src/features/returns/ScanReturnsPage.js';
 
 const mockRoles = [
-  'warehouse_admin',
-  'receiving_operator',
-  'picking_operator',
-  'packing_operator',
-  'inventory_controller',
-  'returns_operator',
-  'operator',
+  'super_admin',
+  'store_manager',
+  'store_receiver',
+  'store_picker_packer',
 ];
 
 vi.mock('../src/app/AuthContext.js', () => ({

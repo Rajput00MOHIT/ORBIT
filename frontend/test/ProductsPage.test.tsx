@@ -6,7 +6,7 @@ import { ToastProvider } from '@ops/ui';
 import { ProductsListPage } from '../src/features/products/ProductsListPage.js';
 import { ProductDetailPage } from '../src/features/products/ProductDetailPage.js';
 
-let mockRoles: string[] = ['inventory_controller'];
+let mockRoles: string[] = ['store_manager'];
 
 vi.mock('../src/app/AuthContext.js', () => ({
   useAuth: () => ({
@@ -85,7 +85,7 @@ const sampleProduct = {
 describe('Products Workspace (Catalog, Detail, CSV Import)', () => {
   afterEach(() => {
     cleanup();
-    mockRoles = ['inventory_controller'];
+    mockRoles = ['store_manager'];
     vi.unstubAllGlobals();
   });
 
@@ -319,7 +319,7 @@ describe('Products Workspace (Catalog, Detail, CSV Import)', () => {
                 warehouseId: null,
                 action: 'create',
                 actorId: 'test-admin',
-                actorRole: 'inventory_controller',
+                actorRole: 'store_manager',
                 sourceSystem: 'web_api',
                 requestId: 'req-1',
                 previousValue: null,

@@ -26,11 +26,11 @@ function scoreGuidanceItem(
   principal: RequestPrincipal,
   query?: GuidanceQuery,
 ): number {
-  const isViewer = principal.roles.every((r) => r === 'viewer');
+  const isViewer = principal.roles.every((r) => r === 'master_data_admin');
   const isFinanceOnly =
-    principal.roles.includes('finance_manager') &&
-    !principal.roles.includes('warehouse_admin') &&
-    !principal.roles.includes('warehouse_manager');
+    principal.roles.includes('finance_admin') &&
+    !principal.roles.includes('super_admin') &&
+    !principal.roles.includes('store_manager');
 
   let score = 0;
 
@@ -67,19 +67,19 @@ function scoreGuidanceItem(
     score += 500;
   }
   if (
-    principal.roles.includes('receiving_operator') &&
+    principal.roles.includes('store_receiver') &&
     (item.sourceModule === 'WH-04' || item.sourceModule === 'WH-05')
   ) {
     score += 300;
   }
   if (
-    principal.roles.includes('picking_operator') &&
+    principal.roles.includes('store_picker_packer') &&
     (item.sourceModule === 'WH-09' || item.sourceModule === 'WH-10' || item.sourceModule === 'WH-11')
   ) {
     score += 300;
   }
   if (
-    principal.roles.includes('inventory_controller') &&
+    principal.roles.includes('store_manager') &&
     (item.sourceModule === 'WH-06' || item.sourceModule === 'DAMAGE' || item.sourceModule === 'WH-03')
   ) {
     score += 300;
@@ -158,7 +158,7 @@ function buildWorkstreams(items: OperationalGuidanceItem[]): GuidanceWorkstream[
 function buildNextInitiableActions(principal: RequestPrincipal): GuidanceNextInitiableAction[] {
   const actions: GuidanceNextInitiableAction[] = [];
   const roles = principal.roles;
-  if (roles.some((r) => ['warehouse_admin', 'warehouse_manager', 'operations_supervisor'].includes(r))) {
+  if (roles.some((r) => ['super_admin', 'master_data_admin', 'store_manager'].includes(r))) {
     actions.push({
       title: 'Create Inbound Order / ASN',
       description: 'Schedule expected vendor deliveries for dock check-in and receiving.',
@@ -172,7 +172,7 @@ function buildNextInitiableActions(principal: RequestPrincipal): GuidanceNextIni
       module: 'WH-08',
     });
   }
-  if (roles.some((r) => ['warehouse_admin', 'warehouse_manager', 'finance_manager'].includes(r))) {
+  if (roles.some((r) => ['super_admin', 'master_data_admin', 'finance_admin'].includes(r))) {
     actions.push({
       title: 'Prepare Billing Run',
       description: 'Rate storage snapshots and operational events into a client statement.',
@@ -180,7 +180,7 @@ function buildNextInitiableActions(principal: RequestPrincipal): GuidanceNextIni
       module: 'WH-13',
     });
   }
-  if (roles.some((r) => ['warehouse_admin', 'warehouse_manager', 'inventory_controller'].includes(r))) {
+  if (roles.some((r) => ['super_admin', 'store_manager'].includes(r))) {
     actions.push({
       title: 'Start Cycle Count / Inventory Check',
       description: 'Verify bin stock accuracy or manage VAS kitting work orders.',
@@ -188,7 +188,7 @@ function buildNextInitiableActions(principal: RequestPrincipal): GuidanceNextIni
       module: 'WH-06',
     });
   }
-  if (roles.includes('receiving_operator')) {
+  if (roles.includes('store_receiver')) {
     actions.push({
       title: 'Check Inbound & Putaway Queues',
       description: 'Monitor arrived deliveries or open putaway assignments.',
@@ -196,7 +196,7 @@ function buildNextInitiableActions(principal: RequestPrincipal): GuidanceNextIni
       module: 'WH-04',
     });
   }
-  if (roles.includes('picking_operator')) {
+  if (roles.includes('store_picker_packer')) {
     actions.push({
       title: 'Check Picking & Packing Queues',
       description: 'Claim available pick or pack tasks from the work queue.',
@@ -204,7 +204,7 @@ function buildNextInitiableActions(principal: RequestPrincipal): GuidanceNextIni
       module: 'WH-09',
     });
   }
-  if (roles.every((r) => r === 'viewer')) {
+  if (roles.every((r) => r === 'master_data_admin')) {
     actions.push({
       title: 'View Operational Reports',
       description: 'Review live throughput, inventory health, and exception summaries.',
@@ -315,7 +315,7 @@ export class GuidanceService {
       assertWarehouseScope(principal, query.warehouseId);
     }
 
-    const isClientUser = principal.roles.includes('client_user');
+    const isClientUser = principal.roles.some((r) => r === 'seller_owner' || r === 'seller_staff');
     const allowedClientIds = isClientUser ? (principal.clientIds ?? []) : null;
     if (query.clientId && allowedClientIds !== null && !allowedClientIds.includes(query.clientId)) {
       throw new AppError({
@@ -378,7 +378,7 @@ export class GuidanceService {
         currentWorkflowState: 'unassigned_scope',
         requiredNextAction:
           'Ask your Warehouse Admin or Warehouse Manager to assign at least one warehouse to your employee profile.',
-        responsibleRole: 'warehouse_admin',
+        responsibleRole: 'super_admin',
         responsibleEmployeeId: null,
         responsibleEmployeeName: null,
         initiatingRole: null,
@@ -386,7 +386,7 @@ export class GuidanceService {
         warehouseCode: null,
         clientId: null,
         clientName: null,
-        requiredPermissions: ['warehouse_admin', 'warehouse_manager'],
+        requiredPermissions: ['super_admin', 'master_data_admin', 'store_manager'],
         isExecutableByCurrentUser: false,
         canExecuteReason: 'Requires Warehouse Admin or Manager to assign warehouse access.',
         prerequisites: ['At least 1 assigned warehouse or Global Warehouse Access'],
@@ -428,9 +428,9 @@ export class GuidanceService {
     };
 
     const isFinanceOnly =
-      principal.roles.includes('finance_manager') &&
-      !principal.roles.includes('warehouse_admin') &&
-      !principal.roles.includes('warehouse_manager');
+      principal.roles.includes('finance_admin') &&
+      !principal.roles.includes('super_admin') &&
+      !principal.roles.includes('store_manager');
 
     const evaluatorBatches = await Promise.all([
       evaluateSetupGuidance(pool, scope),

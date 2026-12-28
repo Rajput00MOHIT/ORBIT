@@ -276,7 +276,7 @@ export class PortalService {
     const { clientIds } = await this.resolveAuthorizedClientIds(principal, requestedClientId);
     const adminPrincipal: RequestPrincipal = {
       ...principal,
-      roles: ['warehouse_manager'],
+      roles: ['store_manager'],
       hasGlobalWarehouseAccess: true,
     };
     const detail = await this.wh08Service.getOrder(orderId, adminPrincipal);
@@ -331,7 +331,7 @@ export class PortalService {
 
     const scopedPrincipal: RequestPrincipal = {
       ...principal,
-      roles: ['warehouse_manager'],
+      roles: ['store_manager'],
       hasGlobalWarehouseAccess: true,
     };
 
@@ -398,7 +398,7 @@ export class PortalService {
     const { clientIds } = await this.resolveAuthorizedClientIds(principal, requestedClientId);
     const scopedPrincipal: RequestPrincipal = {
       ...principal,
-      roles: ['warehouse_manager'],
+      roles: ['store_manager'],
       hasGlobalWarehouseAccess: true,
     };
     const detail = await this.wh04Service.getInboundOrderDetail(inboundId, scopedPrincipal);
@@ -477,7 +477,7 @@ export class PortalService {
 
     const scopedPrincipal: RequestPrincipal = {
       ...principal,
-      roles: ['warehouse_manager'],
+      roles: ['store_manager'],
       hasGlobalWarehouseAccess: true,
     };
 
@@ -575,7 +575,7 @@ export class PortalService {
     const { clientIds } = await this.resolveAuthorizedClientIds(principal, requestedClientId);
     const scopedPrincipal: RequestPrincipal = {
       ...principal,
-      roles: ['warehouse_manager'],
+      roles: ['store_manager'],
       hasGlobalWarehouseAccess: true,
     };
     const rma = await this.wh12Service.getRmaById(scopedPrincipal, rmaId);
@@ -851,7 +851,7 @@ export class PortalService {
 
     const scopedPrincipal: RequestPrincipal = {
       ...principal,
-      roles: ['warehouse_manager'],
+      roles: ['store_manager'],
       hasGlobalWarehouseAccess: true,
     };
 
@@ -937,7 +937,7 @@ export class PortalService {
     const { clientIds } = await this.resolveAuthorizedClientIds(principal, requestedClientId);
     const scopedPrincipal: RequestPrincipal = {
       ...principal,
-      roles: ['finance_manager'],
+      roles: ['finance_admin'],
       hasGlobalWarehouseAccess: true,
     };
     const rawStatement = await this.wh13Service.getStatementById(scopedPrincipal, statementId);
@@ -1143,7 +1143,7 @@ export class PortalService {
     const { clientIds } = await this.resolveAuthorizedClientIds(principal, query.clientId);
     const scopedPrincipal: RequestPrincipal = {
       ...principal,
-      roles: ['warehouse_admin'],
+      roles: ['super_admin'],
       hasGlobalWarehouseAccess: true,
     };
     const res = await this.wh15Service.listConnectors(scopedPrincipal, {
@@ -1199,7 +1199,7 @@ export class PortalService {
 
     const scopedPrincipal: RequestPrincipal = {
       ...principal,
-      roles: ['warehouse_admin'],
+      roles: ['super_admin'],
       hasGlobalWarehouseAccess: true,
     };
 
@@ -1260,7 +1260,7 @@ export class PortalService {
 
     const scopedPrincipal: RequestPrincipal = {
       ...principal,
-      roles: ['warehouse_admin'],
+      roles: ['super_admin'],
       hasGlobalWarehouseAccess: true,
     };
     return this.wh15Service.updateConnector(
@@ -1313,7 +1313,7 @@ export class PortalService {
 
     const scopedPrincipal: RequestPrincipal = {
       ...principal,
-      roles: ['warehouse_admin'],
+      roles: ['super_admin'],
       hasGlobalWarehouseAccess: true,
     };
 
@@ -1341,7 +1341,7 @@ export class PortalService {
     const { clientIds } = await this.resolveAuthorizedClientIds(principal, query.clientId);
     const scopedPrincipal: RequestPrincipal = {
       ...principal,
-      roles: ['warehouse_admin'],
+      roles: ['super_admin'],
       hasGlobalWarehouseAccess: true,
     };
     const res = await this.wh15Service.listOutbox(scopedPrincipal, {
@@ -1388,7 +1388,7 @@ export class PortalService {
     }
     const scopedPrincipal: RequestPrincipal = {
       ...principal,
-      roles: ['warehouse_admin'],
+      roles: ['super_admin'],
       hasGlobalWarehouseAccess: true,
     };
     return this.wh15Service.replayOutboxEvent(scopedPrincipal, eventId, actor);
@@ -1431,7 +1431,7 @@ export class PortalService {
           );
           await client.query(
             `INSERT INTO user_roles (user_id, role, assigned_by)
-             VALUES ($1, 'client_user', $2)
+             VALUES ($1, 'seller_owner', $2)
              ON CONFLICT (user_id, role) DO NOTHING`,
             [targetUserId, actor.actorId],
           );

@@ -893,7 +893,7 @@ export class Wh09Repository {
       LEFT JOIN user_warehouse_scopes uws
         ON uws.user_id = u.id AND uws.warehouse_id = $1
       WHERE u.is_active = true
-        AND ur.role IN ('warehouse_admin', 'warehouse_manager', 'operations_supervisor', 'inventory_controller', 'picking_operator')
+        AND ur.role IN ('super_admin', 'master_data_admin', 'store_manager', 'store_picker_packer')
         AND (u.has_global_warehouse_access = true OR uws.warehouse_id IS NOT NULL)
       ORDER BY u.full_name ASC
       `,

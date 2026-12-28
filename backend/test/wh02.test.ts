@@ -94,6 +94,7 @@ describe('WH-02 Client & Contract Setup API + DB Integration', () => {
     const earlyActivate = await app.inject({
       method: 'POST',
       url: `/api/v1/clients/${clientId}/status`,
+      headers: { 'x-actor-id': 'mda-actor', 'x-actor-role': 'master_data_admin' },
       payload: { status: 'active', reason: 'Attempting early activation' },
     });
     expect(earlyActivate.statusCode).toBe(400);
@@ -101,6 +102,7 @@ describe('WH-02 Client & Contract Setup API + DB Integration', () => {
     const allocRes = await app.inject({
       method: 'POST',
       url: `/api/v1/clients/${clientId}/allocations`,
+      headers: { 'x-actor-id': 'mda-actor', 'x-actor-role': 'master_data_admin' },
       payload: { warehouseId, ownershipRule: 'dedicated_only' },
     });
     expect(allocRes.statusCode).toBe(201);
@@ -108,6 +110,7 @@ describe('WH-02 Client & Contract Setup API + DB Integration', () => {
     const activateRes = await app.inject({
       method: 'POST',
       url: `/api/v1/clients/${clientId}/status`,
+      headers: { 'x-actor-id': 'mda-actor', 'x-actor-role': 'master_data_admin' },
       payload: { status: 'active', reason: 'Onboarding checks completed' },
     });
     expect(activateRes.statusCode).toBe(200);
@@ -156,11 +159,11 @@ describe('WH-02 Client & Contract Setup API + DB Integration', () => {
     });
     expect(selfApprove.statusCode).toBe(403);
 
-    // warehouse_admin cannot approve (must be finance_manager or warehouse_owner) (403)
+    // store_manager cannot approve (must be finance_admin or super_admin/master_data_admin) (403)
     const wrongRoleApprove = await app.inject({
       method: 'POST',
       url: `/api/v1/clients/${clientId}/contracts/${contract1Id}/approve`,
-      headers: { 'x-actor-id': 'admin-user', 'x-actor-role': 'warehouse_admin' },
+      headers: { 'x-actor-id': 'mgr-user', 'x-actor-role': 'store_manager' },
     });
     expect(wrongRoleApprove.statusCode).toBe(403);
 
@@ -179,6 +182,7 @@ describe('WH-02 Client & Contract Setup API + DB Integration', () => {
     const editActiveRule = await app.inject({
       method: 'POST',
       url: `/api/v1/clients/${clientId}/contracts/${contract1Id}/rules`,
+      headers: { 'x-actor-id': 'mda-actor', 'x-actor-role': 'master_data_admin' },
       payload: {
         chargeCategory: 'handling',
         activityType: 'inbound_unloading',
@@ -229,6 +233,7 @@ describe('WH-02 Client & Contract Setup API + DB Integration', () => {
     const offboardActive = await app.inject({
       method: 'POST',
       url: `/api/v1/clients/${clientId}/status`,
+      headers: { 'x-actor-id': 'mda-actor', 'x-actor-role': 'master_data_admin' },
       payload: { status: 'offboarded', reason: 'Attempt offboard with active contract' },
     });
     expect(offboardActive.statusCode).toBe(409);
@@ -280,6 +285,7 @@ describe('WH-02 Client & Contract Setup API + DB Integration', () => {
     const offboardZoneRef = await app.inject({
       method: 'POST',
       url: `/api/v1/clients/${clientId}/status`,
+      headers: { 'x-actor-id': 'mda-actor', 'x-actor-role': 'master_data_admin' },
       payload: { status: 'offboarded', reason: 'Attempt offboard while zone linked' },
     });
     expect(offboardZoneRef.statusCode).toBe(409);

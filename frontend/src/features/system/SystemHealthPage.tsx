@@ -47,7 +47,7 @@ function formatInterval(ms: number): string {
 export function SystemHealthPage() {
   const { hasAnyRole } = useAuth();
   const { pushToast } = useToast();
-  const isAdmin = hasAnyRole(['warehouse_admin']);
+  const isAdmin = hasAnyRole(['super_admin']);
 
   const [data, setData] = useState<HealthCheckResponse | null>(null);
   const [jobs, setJobs] = useState<ScheduledJobItem[]>([]);

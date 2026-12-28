@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { ClientPortalPage } from '../src/features/portal/ClientPortalPage.js';
 
-let mockRoles: string[] = ['client_user'];
+let mockRoles: string[] = ['seller_owner'];
 const mockUserId = '11111111-1111-4111-8111-111111111111';
 const CLIENT_ID = '22222222-2222-4222-8222-222222222222';
 const WH_ID = '33333333-3333-4333-8333-333333333333';
@@ -44,7 +44,7 @@ function jsonResponse(body: unknown, status = 200) {
 }
 
 const mockAccount = {
-  user: { id: mockUserId, email: 'client@acme.local', fullName: 'Acme Portal User', roles: ['client_user'] },
+  user: { id: mockUserId, email: 'client@acme.local', fullName: 'Acme Portal User', roles: ['seller_owner'] },
   clients: [
     {
       id: CLIENT_ID,
@@ -205,7 +205,7 @@ function renderPortal() {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  mockRoles = ['client_user'];
+  mockRoles = ['seller_owner'];
 });
 
 describe('ClientPortalPage UI Integration Tests', () => {
@@ -237,7 +237,7 @@ describe('ClientPortalPage UI Integration Tests', () => {
   });
 
   it('3. Role gating: client_user sees New Order button but NOT Portal User Memberships Admin', async () => {
-    mockRoles = ['client_user'];
+    mockRoles = ['seller_owner'];
     installFetchMock();
     renderPortal();
 
@@ -253,8 +253,8 @@ describe('ClientPortalPage UI Integration Tests', () => {
     });
   });
 
-  it('4. Role gating: warehouse_admin sees Portal User Memberships Admin section', async () => {
-    mockRoles = ['warehouse_admin'];
+  it('4. Role gating: master_data_admin sees Portal User Memberships Admin section', async () => {
+    mockRoles = ['master_data_admin'];
     installFetchMock();
     renderPortal();
 
@@ -270,7 +270,7 @@ describe('ClientPortalPage UI Integration Tests', () => {
   });
 
   it('5. Renders Submit ASN button and opens Submit Inbound ASN drawer', async () => {
-    mockRoles = ['client_user'];
+    mockRoles = ['seller_owner'];
     installFetchMock();
     renderPortal();
 
@@ -287,7 +287,7 @@ describe('ClientPortalPage UI Integration Tests', () => {
   });
 
   it('6. Renders Create Return button and opens Create Return Authorization (RMA) drawer', async () => {
-    mockRoles = ['client_user'];
+    mockRoles = ['seller_owner'];
     installFetchMock();
     renderPortal();
 
@@ -304,7 +304,7 @@ describe('ClientPortalPage UI Integration Tests', () => {
   });
 
   it('7. Switches to Billing & Documents tab and renders finalized statement with PDF download button', async () => {
-    mockRoles = ['client_user'];
+    mockRoles = ['seller_owner'];
     installFetchMock();
     renderPortal();
 
@@ -322,7 +322,7 @@ describe('ClientPortalPage UI Integration Tests', () => {
   });
 
   it('8. Switches to Integrations & API tab and opens Create Integration drawer', async () => {
-    mockRoles = ['client_user'];
+    mockRoles = ['seller_owner'];
     installFetchMock();
     renderPortal();
 

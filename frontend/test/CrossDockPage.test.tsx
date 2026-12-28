@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { CrossDockWorkspacePage } from '../src/features/crossdock/CrossDockWorkspacePage.js';
 
-const mockRoles = ['warehouse_admin', 'operator'];
+const mockRoles = ['super_admin', 'operator'];
 
 vi.mock('../src/app/AuthContext.js', () => ({
   useAuth: () => ({

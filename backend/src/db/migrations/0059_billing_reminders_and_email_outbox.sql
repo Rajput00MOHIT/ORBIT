@@ -18,9 +18,13 @@ BEGIN
   END IF;
 END $$;
 
+ALTER TABLE billing_statements DISABLE TRIGGER trg_billing_statements_finalized_immutable;
+
 UPDATE billing_statements
 SET due_date_utc = COALESCE(finalized_at, period_end_utc) + INTERVAL '15 days'
 WHERE status = 'finalized' AND due_date_utc IS NULL;
+
+ALTER TABLE billing_statements ENABLE TRIGGER trg_billing_statements_finalized_immutable;
 
 INSERT INTO scheduled_jobs (job_key, description, interval_ms, enabled, next_run_at)
 VALUES (

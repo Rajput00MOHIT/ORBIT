@@ -41,11 +41,11 @@ describe('WH-11 Dispatch Contracts', () => {
     expect(res.success).toBe(false);
   });
 
-  it('reuses picking_operator in WH11 role groups without adding dispatch_operator', () => {
-    expect(WH11_READ_ROLES).toContain('picking_operator');
-    expect(WH11_EXECUTE_ROLES).toContain('picking_operator');
-    expect(WH11_NAV_ROLES).toContain('picking_operator');
-    expect(WH11_MANAGE_ROLES).not.toContain('picking_operator');
-    expect(WH11_EXECUTE_ROLES).not.toContain('receiving_operator');
+  it('reuses store_picker_packer in WH11 role groups without adding dispatch_operator', () => {
+    expect(WH11_READ_ROLES).toContain('store_picker_packer');
+    expect(WH11_EXECUTE_ROLES).toContain('store_picker_packer');
+    expect(WH11_NAV_ROLES).toContain('store_picker_packer');
+    expect(WH11_MANAGE_ROLES).not.toContain('store_picker_packer');
+    expect(WH11_EXECUTE_ROLES).not.toContain('store_receiver');
   });
 });

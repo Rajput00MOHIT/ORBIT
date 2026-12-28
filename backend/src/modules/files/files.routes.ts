@@ -106,14 +106,12 @@ export function registerFileRoutes(app: FastifyInstance, pool: DbPool | null): v
     '/api/v1/files/:fileId',
     {
       preHandler: requireRole([
-        'warehouse_owner',
-        'warehouse_admin',
-        'warehouse_manager',
-        'operations_supervisor',
-        'inventory_controller',
-        'finance_manager',
-        'receiving_operator',
-        'picking_operator',
+        'super_admin',
+        'master_data_admin',
+        'finance_admin',
+        'store_manager',
+        'store_receiver',
+        'store_picker_packer',
       ]),
     },
     async (request) => {

@@ -61,7 +61,7 @@ export function registerWh01Routes(app: FastifyInstance, pool: DbPool | null): v
   app.get(
     '/api/v1/warehouses',
     // finance_manager needs read-only warehouse lookup for WH-13 billing & WH-14 financial reports
-    { preHandler: requireRole([...WH01_READ_ROLES, 'finance_manager']) },
+    { preHandler: requireRole([...WH01_READ_ROLES, 'finance_admin']) },
     async (request) => {
       const query = WarehouseListQuerySchema.parse(request.query);
       const principal = request.principal!;
@@ -96,7 +96,7 @@ export function registerWh01Routes(app: FastifyInstance, pool: DbPool | null): v
 
   app.get(
     '/api/v1/warehouses/:warehouseId',
-    { preHandler: requireRole([...WH01_READ_ROLES, 'finance_manager']) },
+    { preHandler: requireRole([...WH01_READ_ROLES, 'finance_admin']) },
     async (request) => {
       const { warehouseId } = request.params as { warehouseId: string };
       const id = UuidSchema.parse(warehouseId);

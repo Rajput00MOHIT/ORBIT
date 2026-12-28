@@ -7,7 +7,7 @@ import { InboundListPage } from '../src/features/inbound/InboundListPage.js';
 import { InboundDetailPage } from '../src/features/inbound/InboundDetailPage.js';
 import { ReceiptDetailPage } from '../src/features/inbound/ReceiptDetailPage.js';
 
-let mockRoles: string[] = ['operations_supervisor'];
+let mockRoles: string[] = ['store_manager'];
 let mockUserId = '33333333-3333-4333-8333-333333333333';
 
 vi.mock('../src/app/AuthContext.js', () => ({
@@ -100,7 +100,7 @@ const sampleInboundLine = {
 describe('Inbound & Receiving Workspace (WH-04)', () => {
   afterEach(() => {
     cleanup();
-    mockRoles = ['operations_supervisor'];
+    mockRoles = ['store_manager'];
     mockUserId = '33333333-3333-4333-8333-333333333333';
     vi.unstubAllGlobals();
   });
@@ -163,7 +163,7 @@ describe('Inbound & Receiving Workspace (WH-04)', () => {
 
     // receiving_operator cannot initiate blind receiving or create inbound orders
     cleanup();
-    mockRoles = ['receiving_operator'];
+    mockRoles = ['store_receiver'];
     render(
       <ToastProvider>
         <MemoryRouter initialEntries={['/inbound']}>
@@ -179,7 +179,7 @@ describe('Inbound & Receiving Workspace (WH-04)', () => {
   });
 
   it('supports closed_short -> completed lifecycle and preserves normal receiving expected quantities for receiving_operator', async () => {
-    mockRoles = ['operations_supervisor'];
+    mockRoles = ['store_manager'];
     let currentStatus = 'partially_received';
     let currentVersion = 3;
 
@@ -253,7 +253,7 @@ describe('Inbound & Receiving Workspace (WH-04)', () => {
 
     // receiving_operator in normal receiving still sees expected quantities
     cleanup();
-    mockRoles = ['receiving_operator'];
+    mockRoles = ['store_receiver'];
     render(
       <ToastProvider>
         <MemoryRouter initialEntries={[`/inbound/${IN_ID}`]}>
@@ -356,7 +356,7 @@ describe('Inbound & Receiving Workspace (WH-04)', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     // 1. Blind receiving + self-receiver cannot approve own discrepancy
-    mockRoles = ['receiving_operator'];
+    mockRoles = ['store_receiver'];
     mockUserId = RECEIVER_ID;
     render(
       <ToastProvider>
@@ -375,7 +375,7 @@ describe('Inbound & Receiving Workspace (WH-04)', () => {
 
     // 2. Non-self supervisor sees Approve / Reject & Complete GRN
     cleanup();
-    mockRoles = ['operations_supervisor'];
+    mockRoles = ['store_manager'];
     mockUserId = '33333333-3333-4333-8333-333333333333';
     render(
       <ToastProvider>

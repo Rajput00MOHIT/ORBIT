@@ -56,13 +56,13 @@ export function DashboardPage() {
   const [controlTower, setControlTower] = useState<ControlTowerData | null>(null);
 
   const roles = user?.roles ?? [];
-  const isOperator = roles.some((r) => r === 'picking_operator' || r === 'receiving_operator');
-  const isFinance = roles.includes('finance_manager');
-  const isInventory = roles.includes('inventory_controller');
+  const isOperator = roles.some((r) => r === 'store_picker_packer' || r === 'store_receiver');
+  const isFinance = roles.includes('finance_admin');
+  const isInventory = roles.includes('store_manager');
 
   const visibleGroups = OPERATIONAL_NAV_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) => hasAnyRole(item.allowedRoles)),
+    items: group.items.filter((item) => !item.is3plOnly && hasAnyRole(item.allowedRoles)),
   })).filter((group) => group.items.length > 0);
 
   useEffect(() => {
@@ -136,13 +136,13 @@ export function DashboardPage() {
         { label: 'Reports', value: 'View', to: '/reports', icon: ClipboardCheck, allowed: true },
       ]
     : [
-        { label: 'Inbound', value: counts?.inboundOpen ?? '—', to: '/inbound', icon: ArrowDownToLine, allowed: hasAnyRole(['warehouse_admin', 'warehouse_manager', 'operations_supervisor', 'inventory_controller', 'receiving_operator', 'viewer']) },
-        { label: 'Putaway', value: counts?.putawayPending ?? '—', to: '/putaway', icon: ClipboardCheck, allowed: hasAnyRole(['warehouse_admin', 'warehouse_manager', 'operations_supervisor', 'inventory_controller', 'receiving_operator', 'picking_operator', 'viewer']) },
-        { label: 'Orders', value: counts?.ordersOpen ?? '—', to: '/orders', icon: ListChecks, allowed: hasAnyRole(['warehouse_admin', 'warehouse_manager', 'operations_supervisor', 'inventory_controller', 'finance_manager', 'warehouse_owner', 'viewer']) },
-        { label: 'Picking', value: counts?.pickingActive ?? '—', to: '/picking', icon: PackageCheck, allowed: hasAnyRole(['warehouse_admin', 'warehouse_manager', 'operations_supervisor', 'picking_operator', 'viewer']) },
-        { label: 'Packing', value: counts?.packingActive ?? '—', to: '/packing', icon: PackageOpen, allowed: hasAnyRole(['warehouse_admin', 'warehouse_manager', 'operations_supervisor', 'picking_operator', 'viewer']) },
-        { label: 'Shipping', value: counts?.dispatchReady ?? '—', to: '/dispatch', icon: Truck, allowed: hasAnyRole(['warehouse_admin', 'warehouse_manager', 'operations_supervisor', 'picking_operator', 'viewer']) },
-        { label: 'Exceptions', value: counts?.exceptionsOpen ?? '—', to: '/damage', icon: AlertTriangle, allowed: hasAnyRole(['warehouse_admin', 'warehouse_manager', 'operations_supervisor', 'inventory_controller', 'viewer']) },
+        { label: 'Inbound', value: counts?.inboundOpen ?? '—', to: '/inbound', icon: ArrowDownToLine, allowed: hasAnyRole(['super_admin', 'master_data_admin', 'store_manager', 'store_receiver']) },
+        { label: 'Putaway', value: counts?.putawayPending ?? '—', to: '/putaway', icon: ClipboardCheck, allowed: hasAnyRole(['super_admin', 'master_data_admin', 'store_manager', 'store_receiver', 'store_picker_packer']) },
+        { label: 'Orders', value: counts?.ordersOpen ?? '—', to: '/orders', icon: ListChecks, allowed: hasAnyRole(['super_admin', 'master_data_admin', 'store_manager', 'finance_admin']) },
+        { label: 'Picking', value: counts?.pickingActive ?? '—', to: '/picking', icon: PackageCheck, allowed: hasAnyRole(['super_admin', 'master_data_admin', 'store_manager', 'store_picker_packer']) },
+        { label: 'Packing', value: counts?.packingActive ?? '—', to: '/packing', icon: PackageOpen, allowed: hasAnyRole(['super_admin', 'master_data_admin', 'store_manager', 'store_picker_packer']) },
+        { label: 'Shipping', value: counts?.dispatchReady ?? '—', to: '/dispatch', icon: Truck, allowed: hasAnyRole(['super_admin', 'master_data_admin', 'store_manager', 'store_picker_packer']) },
+        { label: 'Exceptions', value: counts?.exceptionsOpen ?? '—', to: '/damage', icon: AlertTriangle, allowed: hasAnyRole(['super_admin', 'master_data_admin', 'store_manager']) },
       ].filter((c) => c.allowed);
 
   return (
@@ -153,7 +153,7 @@ export function DashboardPage() {
           ? `${selectedWarehouse.code} — ${selectedWarehouse.name}`
           : 'Role-based operations overview and quick navigation.'
       }
-      workspaceContext="Warehouse Kinetics"
+      workspaceContext="ORBIT"
       breadcrumbs={[{ label: 'Home' }]}
       headerActions={
         <div style={{ display: 'flex', gap: 'var(--space-2)', flexWrap: 'wrap' }}>

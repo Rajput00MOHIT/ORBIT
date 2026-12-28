@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { ReverseShipmentPanel } from '../src/features/returns/ReverseShipmentPanel.js';
 
-const mockRoles = ['operations_supervisor'];
+const mockRoles = ['store_manager'];
 
 vi.mock('../src/app/AuthContext.js', () => ({
   useAuth: () => ({

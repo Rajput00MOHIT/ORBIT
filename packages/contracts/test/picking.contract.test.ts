@@ -285,20 +285,19 @@ describe('WH-09 Picking Contracts', () => {
       expect(validRoles.has(r)).toBe(true);
     }
 
-    expect(WH09_READ_ROLES).toContain('picking_operator');
-    expect(WH09_READ_ROLES).toContain('viewer');
-    expect(WH09_READ_ROLES).not.toContain('receiving_operator');
-    expect(WH09_READ_ROLES).not.toContain('finance_manager');
+    expect(WH09_READ_ROLES).toContain('store_picker_packer');
+    expect(WH09_READ_ROLES).toContain('master_data_admin');
+    expect(WH09_READ_ROLES).not.toContain('store_receiver');
+    expect(WH09_READ_ROLES).not.toContain('finance_admin');
 
-    expect(WH09_EXECUTE_ROLES).toContain('picking_operator');
-    expect(WH09_EXECUTE_ROLES).not.toContain('receiving_operator');
-    expect(WH09_EXECUTE_ROLES).not.toContain('viewer');
+    expect(WH09_EXECUTE_ROLES).toContain('store_picker_packer');
+    expect(WH09_EXECUTE_ROLES).not.toContain('store_receiver');
+    expect(WH09_EXECUTE_ROLES).not.toContain('buyer');
 
-    expect(WH09_MANAGE_ROLES).not.toContain('picking_operator');
-    expect(WH09_MANAGE_ROLES).not.toContain('receiving_operator');
-    expect(WH09_MANAGE_ROLES).not.toContain('warehouse_owner');
-    expect(WH09_MANAGE_ROLES).not.toContain('finance_manager');
-    expect(WH09_MANAGE_ROLES).not.toContain('viewer');
+    expect(WH09_MANAGE_ROLES).not.toContain('store_picker_packer');
+    expect(WH09_MANAGE_ROLES).not.toContain('store_receiver');
+    expect(WH09_MANAGE_ROLES).not.toContain('finance_admin');
+    expect(WH09_MANAGE_ROLES).not.toContain('buyer');
 
     expect(WH09_NAV_ROLES).toEqual(WH09_READ_ROLES);
   });

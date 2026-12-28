@@ -7,8 +7,8 @@ import {
 
 describe('WH-15 Integration Contracts & RBAC', () => {
   it('enforces OQ-WH15-09 canonical role reuse', () => {
-    expect(WH15_MANAGE_ROLES).toEqual(['warehouse_admin']);
-    expect(WH15_READ_ROLES).toEqual(['warehouse_admin', 'warehouse_owner', 'warehouse_manager']);
+    expect(WH15_MANAGE_ROLES).toEqual(['super_admin']);
+    expect(WH15_READ_ROLES).toEqual(['super_admin', 'master_data_admin', 'store_manager']);
   });
 
   it('validates connector creation requirements for endpointUrl and auth secrets', () => {

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="gradioOrbit" x1="8" y1="8" x2="56" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FF9A3C" />
+      <stop offset="100%" stop-color="#FF7C00" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#171717" />
+  <ellipse cx="32" cy="32" rx="22" ry="11" transform="rotate(-26 32 32)" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="2.5" />
+  <path d="M32 16L45 23.5V38.5L32 46L19 38.5V23.5L32 16Z" fill="url(#gradioOrbit)" />
+  <path d="M32 16V31M32 31L45 23.5M32 31L19 23.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" />
+  <circle cx="50" cy="20" r="4" fill="#FF7C00" />
+</svg>

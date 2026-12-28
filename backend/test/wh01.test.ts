@@ -69,7 +69,7 @@ describe('WH-01 Warehouse & Location Setup API + DB Integration', () => {
     await pool?.end();
   });
 
-  it('enforces RBAC: viewer cannot create warehouse (403) and unauthenticated gets 401', async () => {
+  it('enforces RBAC: store_receiver cannot create warehouse (403) and unauthenticated gets 401', async () => {
     const unauth = await app.inject({
       method: 'POST',
       url: '/api/v1/warehouses',
@@ -81,7 +81,7 @@ describe('WH-01 Warehouse & Location Setup API + DB Integration', () => {
     const forbidden = await app.inject({
       method: 'POST',
       url: '/api/v1/warehouses',
-      headers: { 'x-actor-id': 'user-1', 'x-actor-role': 'viewer' },
+      headers: { 'x-actor-id': 'user-1', 'x-actor-role': 'store_receiver' },
       payload: {
         code: 'WH-TEST',
         name: 'Test',
@@ -124,6 +124,7 @@ describe('WH-01 Warehouse & Location Setup API + DB Integration', () => {
     const c1 = await app.inject({
       method: 'POST',
       url: '/api/v1/clients',
+      headers: { 'x-actor-id': 'mda-actor', 'x-actor-role': 'master_data_admin' },
       payload: {
         code: 'ACME-IN',
         legalName: 'ACME India Pvt Ltd',
@@ -138,6 +139,7 @@ describe('WH-01 Warehouse & Location Setup API + DB Integration', () => {
     const c2 = await app.inject({
       method: 'POST',
       url: '/api/v1/clients',
+      headers: { 'x-actor-id': 'mda-actor', 'x-actor-role': 'master_data_admin' },
       payload: {
         code: 'BETA-IN',
         legalName: 'Beta Logistics Pvt Ltd',

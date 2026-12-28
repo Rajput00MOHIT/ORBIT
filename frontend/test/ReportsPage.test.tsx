@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { ReportsWorkspacePage } from '../src/features/reports/ReportsWorkspacePage.js';
 
-let mockRoles: string[] = ['warehouse_manager'];
+let mockRoles: string[] = ['store_manager'];
 
 vi.mock('../src/app/AuthContext.js', () => ({
   useAuth: () => ({
@@ -130,7 +130,7 @@ describe('WH-14 ReportsWorkspacePage', () => {
     vi.unstubAllGlobals();
   });
 
-  it.each(['warehouse_manager', 'viewer'])('hides financial analytics and financial CSV from %s', async (role) => {
+  it.each(['store_manager', 'viewer'])('hides financial analytics and financial CSV from %s', async (role) => {
     mockRoles = [role];
     const fetchMock = setupFetchMock();
     renderReportsPage();
@@ -142,7 +142,7 @@ describe('WH-14 ReportsWorkspacePage', () => {
   });
 
   it('shows financial analytics to finance_manager without operational tabs', async () => {
-    mockRoles = ['finance_manager'];
+    mockRoles = ['finance_admin'];
     setupFetchMock();
     renderReportsPage();
 
@@ -151,7 +151,7 @@ describe('WH-14 ReportsWorkspacePage', () => {
     expect(screen.getByRole('button', { name: 'Financial Analytics' })).toBeTruthy();
   });
 
-  it.each(['warehouse_admin', 'warehouse_owner'])('shows both operational and financial tabs to %s', async (role) => {
+  it.each(['super_admin', 'super_admin'])('shows both operational and financial tabs to %s', async (role) => {
     mockRoles = [role];
     setupFetchMock();
     renderReportsPage();
@@ -161,7 +161,7 @@ describe('WH-14 ReportsWorkspacePage', () => {
   });
 
   it('enforces 365-day screen limit, 90-day CSV limit, and triggers CSV download', async () => {
-    mockRoles = ['warehouse_admin'];
+    mockRoles = ['super_admin'];
     const fetchMock = setupFetchMock();
     renderReportsPage();
 
@@ -188,7 +188,7 @@ describe('WH-14 ReportsWorkspacePage', () => {
   });
 
   it('renders empty state for daily trend and retryable error state on API failure', async () => {
-    mockRoles = ['warehouse_manager'];
+    mockRoles = ['store_manager'];
     const fetchMock = setupFetchMock();
     renderReportsPage();
 

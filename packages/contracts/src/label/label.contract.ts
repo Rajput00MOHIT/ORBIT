@@ -7,13 +7,14 @@ export const LabelEntityTypeSchema = z.enum([
   'package',
   'equipment',
   'gate_pass',
+  'unit_sticker',
 ]);
 export type LabelEntityType = z.infer<typeof LabelEntityTypeSchema>;
 
-export const LabelSizeSchema = z.enum(['4x6', '4x2', '2x1']);
+export const LabelSizeSchema = z.enum(['4x6', '4x2', '2x1', '50x25mm', '100x50mm']);
 export type LabelSize = z.infer<typeof LabelSizeSchema>;
 
-export const LabelFormatSchema = z.enum(['svg', 'zpl', 'html']);
+export const LabelFormatSchema = z.enum(['svg', 'zpl', 'html', 'pdf']);
 export type LabelFormat = z.infer<typeof LabelFormatSchema>;
 
 export const ReprintReasonSchema = z.enum([
@@ -354,10 +355,11 @@ export function generateZplLabel(params: {
   metadata?: Record<string, unknown> | undefined;
 }): string {
   const is4x6 = params.size === '4x6';
-  const is2x1 = params.size === '2x1';
+  const is2x1 = params.size === '2x1' || params.size === '50x25mm';
+  const is100x50 = params.size === '100x50mm';
 
-  const widthDots = is2x1 ? 406 : 812;
-  const lengthDots = is4x6 ? 1218 : is2x1 ? 203 : 406;
+  const widthDots = params.size === '50x25mm' ? 400 : is2x1 ? 406 : is100x50 ? 800 : 812;
+  const lengthDots = is4x6 ? 1218 : params.size === '50x25mm' ? 200 : is2x1 ? 203 : is100x50 ? 400 : 406;
 
   const lines: string[] = [
     '^XA',
@@ -429,10 +431,10 @@ export function renderLabelHtml(label: {
   metadata?: Record<string, unknown> | undefined;
 }): string {
   const is4x6 = label.size === '4x6';
-  const is2x1 = label.size === '2x1';
+  const is2x1 = label.size === '2x1' || label.size === '50x25mm';
 
-  const widthInches = is2x1 ? '2in' : '4in';
-  const heightInches = is4x6 ? '6in' : is2x1 ? '1in' : '2in';
+  const widthInches = label.size === '50x25mm' ? '50mm' : label.size === '100x50mm' ? '100mm' : is2x1 ? '2in' : '4in';
+  const heightInches = label.size === '50x25mm' ? '25mm' : label.size === '100x50mm' ? '50mm' : is4x6 ? '6in' : is2x1 ? '1in' : '2in';
 
   return `<!DOCTYPE html>
 <html>

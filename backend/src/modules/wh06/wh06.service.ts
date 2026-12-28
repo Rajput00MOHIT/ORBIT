@@ -57,8 +57,8 @@ function assertWarehouseScope(principal: RequestPrincipal, warehouseId: string):
   if (principal.warehouseIds.length === 0 || !principal.warehouseIds.includes(warehouseId)) {
     throw new AppError({
       statusCode: 403,
-      code: 'PERMISSION_DENIED',
-      message: 'You do not have access to this warehouse.',
+      code: 'FORBIDDEN_SCOPE',
+      message: 'You do not have access to this store.',
     });
   }
 }
@@ -68,7 +68,13 @@ function getEffectiveWarehouseIds(
   requestedWarehouseId?: string,
 ): string[] | undefined {
   if (principal.hasGlobalWarehouseAccess) return undefined;
-  if (requestedWarehouseId && !principal.warehouseIds.includes(requestedWarehouseId)) return [];
+  if (requestedWarehouseId && !principal.warehouseIds.includes(requestedWarehouseId)) {
+    throw new AppError({
+      statusCode: 403,
+      code: 'FORBIDDEN_SCOPE',
+      message: 'You do not have access to this store.',
+    });
+  }
   return principal.warehouseIds.length > 0 ? principal.warehouseIds : [];
 }
 

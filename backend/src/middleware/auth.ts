@@ -12,6 +12,7 @@ import {
 import type { AppConfig } from '../config/env.js';
 import type { DbPool } from '../db/connection.js';
 import { AuthService } from '../modules/auth/auth.service.js';
+import { verifyJwtAccessToken } from '../modules/auth/jwt.js';
 import { AppError } from '../utils/errors.js';
 
 export {
@@ -25,6 +26,8 @@ export {
 
 export const SESSION_COOKIE_NAME = 'ops_session';
 
+export type PrincipalType = 'staff' | 'seller' | 'buyer' | 'rider';
+
 export interface RequestPrincipal {
   userId: string;
   email?: string;
@@ -32,7 +35,12 @@ export interface RequestPrincipal {
   roles: Role[];
   hasGlobalWarehouseAccess: boolean;
   warehouseIds: string[];
+  storeIds?: string[];
   clientIds?: string[];
+  sellerIds?: string[];
+  buyerId?: string;
+  riderId?: string;
+  principalType?: PrincipalType;
   mustChangePassword?: boolean;
   employeeId?: string | null;
   department?: string | null;
@@ -43,7 +51,7 @@ export type TestPrincipalResolver = (request: FastifyRequest) => Promise<void>;
 declare module 'fastify' {
   interface FastifyRequest {
     principal?: RequestPrincipal;
-    authTransport?: 'cookie' | 'bearer' | 'test';
+    authTransport?: 'cookie' | 'bearer' | 'jwt' | 'test';
     sessionCsrfToken?: string;
     sessionExpiresAt?: string;
   }
@@ -88,6 +96,12 @@ export function createSessionMiddleware(
     if (config.NODE_ENV === 'test' && testPrincipalResolver) {
       await testPrincipalResolver(request);
       if (request.principal) {
+        if (!request.principal.storeIds) {
+          request.principal.storeIds = request.principal.warehouseIds;
+        }
+        if (!request.principal.sellerIds && request.principal.clientIds) {
+          request.principal.sellerIds = request.principal.clientIds;
+        }
         request.authTransport = 'test';
         return;
       }
@@ -96,6 +110,24 @@ export function createSessionMiddleware(
     const extracted = extractSessionToken(request);
     if (!extracted) {
       return;
+    }
+
+    // Check JWT access tokens for buyer / rider mobile auth (FR-0.05)
+    if (extracted.transport === 'bearer' && extracted.token.split('.').length === 3) {
+      const claims = verifyJwtAccessToken(extracted.token, config.JWT_SECRET);
+      if (claims) {
+        request.principal = {
+          userId: claims.sub,
+          roles: [claims.role],
+          hasGlobalWarehouseAccess: false,
+          warehouseIds: [],
+          storeIds: [],
+          ...(claims.role === 'buyer' ? { buyerId: claims.sub } : { riderId: claims.sub }),
+          principalType: claims.principalType,
+        };
+        request.authTransport = 'jwt';
+        return;
+      }
     }
 
     const resolved = await authService.authenticateToken(extracted.token);
@@ -111,7 +143,11 @@ export function createSessionMiddleware(
     if (
       extracted.transport === 'cookie' &&
       MUTATING_METHODS.has(request.method) &&
-      !request.url.startsWith('/api/v1/auth/login')
+      !request.url.startsWith('/api/v1/auth/login') &&
+      !request.url.startsWith('/api/v1/auth/pin-login') &&
+      !request.url.startsWith('/api/v1/auth/otp') &&
+      !request.url.startsWith('/api/v1/buyer/auth/') &&
+      !request.url.startsWith('/api/v1/rider/auth/')
     ) {
       const csrfHeader = request.headers['x-csrf-token'];
       if (typeof csrfHeader !== 'string' || !tokensEqual(csrfHeader, resolved.csrfToken)) {
@@ -174,22 +210,62 @@ export function requireRole(allowedRoles: readonly Role[]) {
     if (!hasRole) {
       throw new AppError({
         statusCode: 403,
-        code: 'PERMISSION_DENIED',
+        code: 'FORBIDDEN_ROLE',
         message: 'Insufficient permissions to perform this action.',
       });
     }
   };
 }
 
-export function assertWarehouseScope(principal: RequestPrincipal, warehouseId: string): void {
+/**
+ * Governance guard (BRL-0.02 / AC-0.02):
+ * Super Admin cannot create, update, or delete seller company details, products, listings,
+ * or buyer profiles/orders. Always throws 403 FORBIDDEN_ROLE.
+ */
+export async function guardNoEditForSuperAdmin(
+  request: FastifyRequest,
+  _reply: FastifyReply,
+): Promise<void> {
+  if (!request.principal) {
+    return;
+  }
+  if (request.principal.roles.includes('super_admin')) {
+    throw new AppError({
+      statusCode: 403,
+      code: 'FORBIDDEN_ROLE',
+      message: 'Super Admin cannot modify seller or buyer records.',
+    });
+  }
+}
+
+export function assertStoreScope(principal: RequestPrincipal, storeId: string): void {
   if (principal.hasGlobalWarehouseAccess) {
     return;
   }
-  if (!principal.warehouseIds.includes(warehouseId)) {
+  const scopes = principal.storeIds ?? principal.warehouseIds;
+  if (!scopes.includes(storeId)) {
     throw new AppError({
       statusCode: 403,
-      code: 'PERMISSION_DENIED',
-      message: 'You do not have access to this warehouse.',
+      code: 'FORBIDDEN_SCOPE',
+      message: 'You do not have access to this store.',
+    });
+  }
+}
+
+export function assertWarehouseScope(principal: RequestPrincipal, warehouseId: string): void {
+  assertStoreScope(principal, warehouseId);
+}
+
+export function assertSellerScope(principal: RequestPrincipal, sellerId: string): void {
+  if (principal.hasGlobalWarehouseAccess) {
+    return;
+  }
+  const scopes = principal.sellerIds ?? principal.clientIds ?? [];
+  if (!scopes.includes(sellerId)) {
+    throw new AppError({
+      statusCode: 403,
+      code: 'FORBIDDEN_SCOPE',
+      message: 'You do not have access to this seller account.',
     });
   }
 }

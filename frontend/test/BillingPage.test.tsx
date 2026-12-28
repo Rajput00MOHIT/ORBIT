@@ -6,7 +6,7 @@ import { ToastProvider } from '@ops/ui';
 import { BillingWorkspacePage } from '../src/features/billing/BillingWorkspacePage.js';
 import { StatementDetailPage } from '../src/features/billing/StatementDetailPage.js';
 
-let mockRoles: string[] = ['finance_manager'];
+let mockRoles: string[] = ['finance_admin'];
 const mockUserId = '33333333-3333-4333-8333-333333333333';
 const otherUserId = '99999999-9999-4999-8999-999999999991';
 
@@ -143,7 +143,7 @@ const baseStatement = {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
-  mockRoles = ['finance_manager'];
+  mockRoles = ['finance_admin'];
 });
 
 describe('WH-13 Billing & Financial Reconciliation Frontend (Mocked API)', () => {
@@ -282,7 +282,7 @@ describe('WH-13 Billing & Financial Reconciliation Frontend (Mocked API)', () =>
   });
 
   it('allows different warehouse_owner to approve pending adjustment', async () => {
-    mockRoles = ['warehouse_owner'];
+    mockRoles = ['super_admin'];
     const otherAdjStmt = {
       ...baseStatement,
       adjustments: [{ ...baseStatement.adjustments[0]!, createdBy: otherUserId }],

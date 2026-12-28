@@ -30,7 +30,7 @@ export interface EmailProviderStatus {
 }
 
 export function getEmailProviderStatus(): EmailProviderStatus {
-  const fromEmail = process.env.EMAIL_FROM?.trim() || process.env.SMTP_USER?.trim() || 'noreply@warehousekinetics.local';
+  const fromEmail = process.env.EMAIL_FROM?.trim() || process.env.SMTP_USER?.trim() || 'noreply@orbit.local';
   if (process.env.SMTP_HOST?.trim() && process.env.SMTP_USER?.trim() && process.env.SMTP_PASS?.trim()) {
     return {
       configured: true,
@@ -69,9 +69,9 @@ class ConfiguredExternalProviderAdapter implements NotificationProviderAdapter {
     payload: Record<string, unknown>;
   }): Promise<NotificationDeliveryResult> {
     if (this.channel === 'email') {
-      const fromEmail = process.env.EMAIL_FROM?.trim() || process.env.SMTP_USER?.trim() || 'noreply@warehousekinetics.local';
-      const fromName = process.env.EMAIL_FROM_NAME?.trim() || 'Warehouse Kinetics WMS';
-      const subject = params.subject ?? 'Warehouse Kinetics Notification';
+      const fromEmail = process.env.EMAIL_FROM?.trim() || process.env.SMTP_USER?.trim() || 'noreply@orbit.local';
+      const fromName = process.env.EMAIL_FROM_NAME?.trim() || 'ORBIT';
+      const subject = params.subject ?? 'ORBIT Notification';
       const htmlBody = typeof params.payload.html === 'string'
         ? params.payload.html
         : `<div style="font-family:sans-serif;line-height:1.5"><h3>${subject}</h3><p>${params.body.replace(/\n/g, '<br/>')}</p></div>`;

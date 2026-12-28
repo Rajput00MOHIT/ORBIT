@@ -212,7 +212,7 @@ export function LabourWorkspacePage() {
 
   // Form State: Assign Worker
   const [assignUserId, setAssignUserId] = useState('');
-  const [assignRole, setAssignRole] = useState('picking_operator');
+  const [assignRole, setAssignRole] = useState('store_picker_packer');
   const [assignZoneId, setAssignZoneId] = useState('');
 
   // Form State: Edit Profile
@@ -1465,13 +1465,13 @@ export function LabourWorkspacePage() {
               value={assignRole}
               onChange={(e) => setAssignRole(e.target.value)}
               options={[
-                { label: 'Picking Operator', value: 'picking_operator' },
-                { label: 'Receiving Operator', value: 'receiving_operator' },
+                { label: 'Picker / Packer', value: 'store_picker_packer' },
+                { label: 'Inbound Receiver', value: 'store_receiver' },
                 { label: 'Putaway Operator', value: 'putaway_operator' },
                 { label: 'Packing Operator', value: 'packing_operator' },
-                { label: 'Inventory Controller', value: 'inventory_controller' },
+                { label: 'Store Manager', value: 'store_manager' },
                 { label: 'Forklift Driver', value: 'forklift_driver' },
-                { label: 'Operations Supervisor', value: 'operations_supervisor' },
+                { label: 'Rider', value: 'rider' },
               ]}
               required
             />
@@ -1556,7 +1556,7 @@ export function LabourWorkspacePage() {
           <FormField id="edit-role" label="Primary Role" required>
             <Input
               id="edit-role"
-              placeholder="e.g. picking_operator, forklift_operator"
+              placeholder="e.g. store_picker_packer, store_receiver"
               value={editPrimaryRole}
               onChange={(e) => setEditPrimaryRole(e.target.value)}
               required

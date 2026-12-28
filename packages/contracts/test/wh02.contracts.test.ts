@@ -59,6 +59,6 @@ describe('@ops/contracts WH-02', () => {
   });
 
   it('exposes canonical WH02_APPROVE_ROLES', () => {
-    expect(WH02_APPROVE_ROLES).toEqual(['finance_manager', 'warehouse_owner']);
+    expect(WH02_APPROVE_ROLES).toEqual(['super_admin', 'master_data_admin', 'finance_admin']);
   });
 });

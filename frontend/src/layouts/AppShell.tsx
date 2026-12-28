@@ -42,36 +42,19 @@ import {
   Wrench,
 } from 'lucide-react';
 import {
-  DAMAGE_NAV_ROLES,
-  EQUIPMENT_NAV_ROLES,
-  GATE_NAV_ROLES,
-  LABEL_NAV_ROLES,
-  LABOUR_NAV_ROLES,
-  PORTAL_NAV_ROLES,
-  USER_NAV_ROLES,
-  WH01_NAV_ROLES,
-  WH02_NAV_ROLES,
-  WH03_NAV_ROLES,
-  WH04_NAV_ROLES,
-  WH05_NAV_ROLES,
-  WH06_NAV_ROLES,
-  WH07_NAV_ROLES,
-  WH08_NAV_ROLES,
-  WH09_NAV_ROLES,
-  WH10_NAV_ROLES,
-  WH11_NAV_ROLES,
-  WH12_NAV_ROLES,
-  WH13_NAV_ROLES,
-  WH14_FIN_READ_ROLES,
-  WH14_OP_READ_ROLES,
-  WH15_READ_ROLES,
+  ADMIN_ROLES,
+  MASTER_DATA_NAV_ROLES,
+  SELLER_PORTAL_ROLES,
+  STORE_MANAGER_ROLES,
+  STORE_OPERATIONS_ROLES,
+  STORE_RECEIVING_ROLES,
   type Role,
 } from '@ops/contracts';
-import { Breadcrumbs, Button, IconButton, StatusBadge, cn, type BreadcrumbItem } from '@ops/ui';
+import { Breadcrumbs, Button, IconButton, cn, type BreadcrumbItem } from '@ops/ui';
 import { useAuth } from '../app/AuthContext.js';
 import { useClientContext } from '../app/ClientContext.js';
 import { useWarehouse } from '../app/WarehouseContext.js';
-import { OperationalGuidanceTrigger } from '../components/guidance/OperationalGuidanceTrigger.js';
+import { BrandLogo } from '../components/BrandLogo.js';
 
 interface AppShellProps {
   title: string;
@@ -90,6 +73,7 @@ export interface OperationalNavItem {
   description: string;
   icon: typeof Warehouse;
   allowedRoles: readonly Role[];
+  is3plOnly?: boolean;
 }
 
 export interface OperationalNavGroup {
@@ -100,338 +84,218 @@ export interface OperationalNavGroup {
 
 export const OPERATIONAL_NAV_GROUPS: OperationalNavGroup[] = [
   {
-    id: 'setup',
-    label: 'Setup',
+    id: 'super-admin',
+    label: 'Super Admin',
     items: [
       {
-        to: '/warehouses',
-        label: 'Warehouses',
-        moduleCode: 'WH-01',
-        description: 'Warehouses, zones, aisles, racks, bins, and capacity rules.',
-        icon: Warehouse,
-        allowedRoles: WH01_NAV_ROLES,
-      },
-      {
-        to: '/routing',
-        label: 'Pick Paths',
-        moduleCode: 'WH-ROUTE',
-        description: 'Location coordinates, pathway graphs, and optimized pick routes.',
-        icon: Compass,
-        allowedRoles: WH01_NAV_ROLES,
-      },
-      {
-        to: '/clients',
-        label: 'Clients',
-        moduleCode: 'WH-02',
-        description: '3PL clients, warehouse allocations, and commercial contracts.',
-        icon: Building2,
-        allowedRoles: WH02_NAV_ROLES,
-      },
-      {
-        to: '/products',
-        label: 'Products',
-        moduleCode: 'WH-03',
-        description: 'Client SKUs, packaging UOMs, barcodes, media, and CSV imports.',
-        icon: Package,
-        allowedRoles: WH03_NAV_ROLES,
-      },
-    ],
-  },
-  {
-    id: 'inbound',
-    label: 'Inbound',
-    items: [
-      {
-        to: '/inbound',
-        label: 'Receiving',
-        moduleCode: 'WH-04',
-        description: 'Inbound orders, arrival check-in, GRN counting, and discrepancies.',
-        icon: ArrowDownToLine,
-        allowedRoles: WH04_NAV_ROLES,
-      },
-      {
-        to: '/inbound-operations',
-        label: 'Containers & QC',
-        moduleCode: 'WH-INBOUND-OPS',
-        description: 'Container unloading, dock palletization, and quality inspections.',
-        icon: Boxes,
-        allowedRoles: WH04_NAV_ROLES,
-      },
-      {
-        to: '/cross-docking',
-        label: 'Cross-Dock',
-        moduleCode: 'WH-CROSSDOCK',
-        description: 'Direct inbound-to-outbound staging and allocation.',
-        icon: Sparkles,
-        allowedRoles: WH07_NAV_ROLES,
-      },
-    ],
-  },
-  {
-    id: 'storage',
-    label: 'Storage',
-    items: [
-      {
-        to: '/putaway',
-        label: 'Putaway',
-        moduleCode: 'WH-05',
-        description: 'Assign and execute bin putaway tasks from receiving staging.',
-        icon: Archive,
-        allowedRoles: WH05_NAV_ROLES,
-      },
-      {
-        to: '/slotting',
-        label: 'Slotting',
-        moduleCode: 'WH-SLOT',
-        description: 'Velocity-driven bin slotting analysis and relocations.',
-        icon: SlidersHorizontal,
-        allowedRoles: WH07_NAV_ROLES,
-      },
-      {
-        to: '/vas',
-        label: 'Kitting & VAS',
-        moduleCode: 'WH-VAS',
-        description: 'Kit BOMs, assembly/relabeling work orders, and automatic VAS billing.',
-        icon: PackageCheck,
-        allowedRoles: WH06_NAV_ROLES,
-      },
-      {
-        to: '/capacity-environment',
-        label: 'Capacity',
-        moduleCode: 'WH-CAPACITY',
-        description: 'Volume, weight, and unit utilization plus temperature monitoring.',
+        to: '/admin',
+        label: 'Admin Dashboard',
+        moduleCode: 'ADMIN-01',
+        description: 'Platform-wide KPIs, orders, GMV, SLA compliance, and governance alerts.',
         icon: Gauge,
-        allowedRoles: WH01_NAV_ROLES,
-      },
-    ],
-  },
-  {
-    id: 'inventory',
-    label: 'Inventory',
-    items: [
-      {
-        to: '/inventory',
-        label: 'Stock',
-        moduleCode: 'WH-06',
-        description: 'Stock balances, movement history, and inventory adjustments.',
-        icon: ClipboardList,
-        allowedRoles: WH06_NAV_ROLES,
+        allowedRoles: ADMIN_ROLES,
       },
       {
-        to: '/count-governance',
-        label: 'Counts',
-        moduleCode: 'WH-COUNT-GOV',
-        description: 'Cycle count policies, freezes, blind counts, and variance approvals.',
-        icon: ClipboardCheck,
-        allowedRoles: WH06_NAV_ROLES,
-      },
-      {
-        to: '/replenishment',
-        label: 'Replenishment',
-        moduleCode: 'WH-REPLENISH',
-        description: 'Forward-pick min/max policies and reserve-to-pick replenishment.',
-        icon: RefreshCw,
-        allowedRoles: WH07_NAV_ROLES,
-      },
-      {
-        to: '/movements',
-        label: 'Movements',
-        moduleCode: 'WH-07',
-        description: 'Bin-to-bin stock transfers and internal movements.',
-        icon: ArrowLeftRight,
-        allowedRoles: WH07_NAV_ROLES,
-      },
-    ],
-  },
-  {
-    id: 'outbound',
-    label: 'Outbound',
-    items: [
-      {
-        to: '/orders',
-        label: 'Orders',
-        moduleCode: 'WH-08',
-        description: 'Outbound orders, inventory allocation, and release to picking.',
-        icon: ListChecks,
-        allowedRoles: WH08_NAV_ROLES,
-      },
-      {
-        to: '/order-promise',
-        label: 'Release Rules',
-        moduleCode: 'WH-ORDER-PROMISE',
-        description: 'Shelf-life eligibility, delivery cutoffs, and capacity throttling.',
-        icon: Clock,
-        allowedRoles: WH08_NAV_ROLES,
-      },
-      {
-        to: '/picking',
-        label: 'Picking',
-        moduleCode: 'WH-09',
-        description: 'Waves, pick task assignment, and batch/serial picking.',
-        icon: PackageCheck,
-        allowedRoles: WH09_NAV_ROLES,
-      },
-      {
-        to: '/packing',
-        label: 'Packing',
-        moduleCode: 'WH-10',
-        description: 'Pack stations, carton creation, LPN sealing, and holds.',
-        icon: PackageOpen,
-        allowedRoles: WH10_NAV_ROLES,
-      },
-      {
-        to: '/consolidation',
-        label: 'Consolidation',
-        moduleCode: 'WH-CONSOL',
-        description: 'Put-wall order consolidation and 3D cartonization.',
-        icon: Grid3X3,
-        allowedRoles: WH10_NAV_ROLES,
-      },
-      {
-        to: '/dispatch',
-        label: 'Shipping',
-        moduleCode: 'WH-11',
-        description: 'Stage sealed packages, verify loading scans, and dispatch.',
-        icon: Truck,
-        allowedRoles: WH11_NAV_ROLES,
-      },
-    ],
-  },
-  {
-    id: 'exceptions',
-    label: 'Exceptions',
-    items: [
-      {
-        to: '/returns',
-        label: 'Returns',
-        moduleCode: 'WH-12',
-        description: 'Customer returns, carrier RTOs, inspection, and disposition.',
-        icon: RotateCcw,
-        allowedRoles: WH12_NAV_ROLES,
-      },
-      {
-        to: '/supplier-returns',
-        label: 'Supplier Returns',
-        moduleCode: 'WH-SUPPLIER-RET',
-        description: 'Vendor return authorizations and debit notes.',
-        icon: Undo2,
-        allowedRoles: WH12_NAV_ROLES,
-      },
-      {
-        to: '/damage',
-        label: 'Damage',
-        moduleCode: 'WH-DAMAGE',
-        description: 'Damage incidents, quarantine isolation, and QA disposition.',
-        icon: AlertTriangle,
-        allowedRoles: DAMAGE_NAV_ROLES,
-      },
-    ],
-  },
-  {
-    id: 'yard-assets',
-    label: 'Yard & Assets',
-    items: [
-      {
-        to: '/gate',
-        label: 'Gate & Yard',
-        moduleCode: 'WH-GATE',
-        description: 'Vehicle check-in, dock scheduling, and live yard occupancy.',
-        icon: ShieldAlert,
-        allowedRoles: GATE_NAV_ROLES,
-      },
-      {
-        to: '/equipment',
-        label: 'Equipment',
-        moduleCode: 'WH-EQUIP',
-        description: 'MHE registry, operator checkouts, checklists, and maintenance.',
-        icon: Wrench,
-        allowedRoles: EQUIPMENT_NAV_ROLES,
-      },
-      {
-        to: '/labels',
-        label: 'Labels',
-        moduleCode: 'WH-LABEL',
-        description: 'Barcode, QR, and ZPL II label printing and templates.',
-        icon: Printer,
-        allowedRoles: LABEL_NAV_ROLES,
-      },
-    ],
-  },
-  {
-    id: 'people',
-    label: 'People',
-    items: [
-      {
-        to: '/users',
-        label: 'Employees',
-        moduleCode: 'WH-USERS',
-        description: 'Employee onboarding, roles, warehouse access, and invitations.',
+        to: '/admin/mdas',
+        label: 'MDA Accounts',
+        moduleCode: 'ADMIN-02',
+        description: 'Provision and govern Master Data Admin accounts and city scopes.',
         icon: Users,
-        allowedRoles: USER_NAV_ROLES,
+        allowedRoles: ADMIN_ROLES,
       },
       {
-        to: '/labour',
-        label: 'Shifts & Labour',
-        moduleCode: 'WH-LABOUR',
-        description: 'Shift scheduling, attendance roster, and task productivity.',
-        icon: Clock,
-        allowedRoles: LABOUR_NAV_ROLES,
+        to: '/admin/sellers',
+        label: 'Seller Governance',
+        moduleCode: 'ADMIN-03',
+        description: 'Read-only seller inspection and approve / suspend / reactivate controls.',
+        icon: Building2,
+        allowedRoles: ADMIN_ROLES,
       },
       {
-        to: '/work',
-        label: 'Work Queue',
-        moduleCode: 'WH-WORK',
-        description: 'Live operator task queue and work dispatch.',
-        icon: ListChecks,
-        allowedRoles: WH07_NAV_ROLES,
+        to: '/admin/buyers',
+        label: 'Buyer Governance',
+        moduleCode: 'ADMIN-04',
+        description: 'Read-only buyer inspection and block / unblock controls.',
+        icon: User,
+        allowedRoles: ADMIN_ROLES,
       },
-    ],
-  },
-  {
-    id: 'finance',
-    label: 'Finance',
-    items: [
       {
-        to: '/billing',
-        label: 'Billing',
-        moduleCode: 'WH-13',
-        description: 'Storage snapshots, 3PL billing runs, rate holds, and statements.',
-        icon: Receipt,
-        allowedRoles: WH13_NAV_ROLES,
+        to: '/admin/stores',
+        label: 'Store Oversight',
+        moduleCode: 'ADMIN-05',
+        description: 'Read-only store utilization, SLA status, and emergency pause.',
+        icon: Warehouse,
+        allowedRoles: ADMIN_ROLES,
       },
-    ],
-  },
-  {
-    id: 'analytics-admin',
-    label: 'Analytics & Admin',
-    items: [
       {
-        to: '/reports',
-        label: 'Reports',
-        moduleCode: 'WH-14',
-        description: 'Throughput charts, inventory health, SLA metrics, and CSV exports.',
+        to: '/admin/settings',
+        label: 'Platform Settings',
+        moduleCode: 'ADMIN-06',
+        description: 'Versioned delivery fees, MOV, COD limits, payout cycles, and SLAs.',
+        icon: SlidersHorizontal,
+        allowedRoles: ADMIN_ROLES,
+      },
+      {
+        to: '/admin/reports',
+        label: 'Platform Reports',
+        moduleCode: 'ADMIN-07',
+        description: 'GMV, orders, commission, payouts, and store performance exports.',
         icon: BarChart3,
-        allowedRoles: [...new Set([...WH14_OP_READ_ROLES, ...WH14_FIN_READ_ROLES])],
+        allowedRoles: ADMIN_ROLES,
       },
       {
-        to: '/integrations',
-        label: 'Integrations',
-        moduleCode: 'WH-15',
-        description: 'External connectors, webhooks, and failed event retries.',
-        icon: Webhook,
-        allowedRoles: WH15_READ_ROLES,
+        to: '/admin/audit-logs',
+        label: 'Audit Logs',
+        moduleCode: 'ADMIN-08',
+        description: 'Immutable platform audit and governance log viewer.',
+        icon: ClipboardList,
+        allowedRoles: ADMIN_ROLES,
       },
+    ],
+  },
+  {
+    id: 'master-data',
+    label: 'Master Data Admin',
+    items: [
+      {
+        to: '/master-data/stores',
+        label: 'Dark Stores',
+        moduleCode: 'MDA-01',
+        description: 'Dark store fleet, 9-step creation wizard, bin generation, and store cloning.',
+        icon: Warehouse,
+        allowedRoles: MASTER_DATA_NAV_ROLES,
+      },
+      {
+        to: '/master-data/categories',
+        label: 'Categories & Commissions',
+        moduleCode: 'MDA-02',
+        description: '3-level category hierarchy, inheritance rules, and platform default commission rates.',
+        icon: Grid3X3,
+        allowedRoles: MASTER_DATA_NAV_ROLES,
+      },
+      {
+        to: '/master-data/masters',
+        label: 'Zone & Unit Masters',
+        moduleCode: 'MDA-03',
+        description: 'Reusable storage zone types and storage unit templates.',
+        icon: Boxes,
+        allowedRoles: MASTER_DATA_NAV_ROLES,
+      },
+      {
+        to: '/master-data/invites',
+        label: 'Seller Invites',
+        moduleCode: 'MDA-04',
+        description: 'Single-use seller onboarding links and expiry pipeline.',
+        icon: ListChecks,
+        allowedRoles: MASTER_DATA_NAV_ROLES,
+      },
+      {
+        to: '/master-data/review',
+        label: 'Seller Review & Contracts',
+        moduleCode: 'MDA-05',
+        description: 'KYC approval queue and versioned seller commission contracts.',
+        icon: ClipboardCheck,
+        allowedRoles: MASTER_DATA_NAV_ROLES,
+      },
+      {
+        to: '/master-data/buyers',
+        label: 'Buyers & Waitlist',
+        moduleCode: 'MDA-06',
+        description: 'Registered buyers and unserviceable pincode waitlist demand.',
+        icon: Users,
+        allowedRoles: MASTER_DATA_NAV_ROLES,
+      },
+    ],
+  },
+  {
+    id: 'dark-store',
+    label: 'Dark Store Ops',
+    items: [
+      {
+        to: '/store/orders',
+        label: 'Order Board & Dispatch',
+        moduleCode: 'STORE-01',
+        description: 'Live dark store order board, FEFO picking, packing, and rider dispatch.',
+        icon: PackageCheck,
+        allowedRoles: ['store_manager', 'store_picker_packer', 'finance_admin', 'master_data_admin', 'super_admin'],
+      },
+      {
+        to: '/store/receiving',
+        label: 'Dock Receiving',
+        moduleCode: 'STORE-02',
+        description: 'Today arrivals, temperature quarantine, GRN confirmation, and unit stickers.',
+        icon: ArrowDownToLine,
+        allowedRoles: STORE_RECEIVING_ROLES,
+      },
+      {
+        to: '/store/putaway',
+        label: 'Smart Putaway',
+        moduleCode: 'STORE-03',
+        description: 'Cold-chain priority putaway with top-3 bin suggestions and zone guard.',
+        icon: Archive,
+        allowedRoles: ['store_manager', 'store_receiver', 'store_picker_packer', 'master_data_admin', 'super_admin'],
+      },
+      {
+        to: '/store/inventory',
+        label: 'Inventory, Riders & Staff',
+        moduleCode: 'STORE-04',
+        description: 'Bin stock & expiry, rider roster, COD reconciliation, and floor PINs.',
+        icon: Truck,
+        allowedRoles: [...new Set([...STORE_MANAGER_ROLES, 'finance_admin'])] as readonly Role[],
+      },
+    ],
+  },
+  {
+    id: 'seller-portal',
+    label: 'Seller Portal',
+    items: [
       {
         to: '/portal',
-        label: 'Client Portal',
-        moduleCode: 'WH-PORTAL',
-        description: 'Client-scoped stock, orders, inbound, returns, and statements.',
+        label: 'Seller Hub',
+        moduleCode: 'SLR-01',
+        description: 'Store network overview, live SKUs, open ASNs, and GMV.',
         icon: Building2,
-        allowedRoles: PORTAL_NAV_ROLES,
+        allowedRoles: ['seller_owner', 'seller_staff'],
+      },
+      {
+        to: '/seller/catalog',
+        label: 'Product Catalogue',
+        moduleCode: 'SLR-02',
+        description: 'SKUs, category locks, store pricing assortment, and CSV bulk import.',
+        icon: Package,
+        allowedRoles: SELLER_PORTAL_ROLES,
+      },
+      {
+        to: '/seller/asns',
+        label: 'ASNs & Delivery Slots',
+        moduleCode: 'SLR-03',
+        description: 'Dark store delivery slot booking and ASN QR generation.',
+        icon: ListChecks,
+        allowedRoles: ['seller_owner', 'seller_staff'],
+      },
+      {
+        to: '/seller/sales',
+        label: 'Stock, Sales & Settlements',
+        moduleCode: 'SLR-04',
+        description: 'Store stock & expiry, order lines, weekly payouts, and disputes.',
+        icon: Receipt,
+        allowedRoles: ['seller_owner', 'seller_staff'],
+      },
+      {
+        to: '/seller/team',
+        label: 'Team & KYC Profile',
+        moduleCode: 'SLR-05',
+        description: 'Company KYC profile, bank details, and seller staff access.',
+        icon: Users,
+        allowedRoles: ['seller_owner', 'seller_staff'],
       },
     ],
   },
 ];
+
+// Keep helper types/variables referenced cleanly
+const _unusedStoreOps: readonly Role[] = STORE_OPERATIONS_ROLES;
+void _unusedStoreOps;
 
 const RECENT_STORAGE_KEY = 'wk_recent_routes';
 
@@ -446,12 +310,12 @@ export function AppShell({
   title,
   subtitle,
   breadcrumbs,
-  workspaceContext = 'Warehouse Kinetics',
+  workspaceContext = 'ORBIT',
   warehouseContext,
   headerActions,
   children,
 }: AppShellProps) {
-  const { user, logout, hasAnyRole } = useAuth();
+  const { user, logout, hasAnyRole, feature3plModules } = useAuth();
   const { warehouses, selectedWarehouseId, setSelectedWarehouseId } = useWarehouse();
   const clientCtx = useClientContext();
   const navigate = useNavigate();
@@ -471,7 +335,9 @@ export function AppShell({
 
   const visibleGroups = OPERATIONAL_NAV_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) => hasAnyRole(item.allowedRoles)),
+    items: group.items.filter(
+      (item) => (!item.is3plOnly || feature3plModules) && hasAnyRole(item.allowedRoles),
+    ),
   })).filter((group) => group.items.length > 0);
 
   useEffect(() => {
@@ -538,30 +404,58 @@ export function AppShell({
         aria-label="Primary navigation"
       >
         <div className="app-sidebar-brand">
-          {!collapsed ? (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-              <img
-                src="/wk-logo.png"
-                alt="Warehouse Kinetics"
-                style={{ width: 26, height: 26, objectFit: 'contain', flexShrink: 0 }}
-              />
-              <span className="app-brand-title">Warehouse Kinetics</span>
-            </div>
-          ) : (
-            <img
-              src="/wk-logo.png"
-              alt="Warehouse Kinetics"
-              style={{ width: 24, height: 24, objectFit: 'contain', flexShrink: 0 }}
-            />
-          )}
+          <BrandLogo collapsed={collapsed} />
           <IconButton
             label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             size="sm"
             onClick={() => setCollapsed((prev) => !prev)}
+            className="app-sidebar-collapse-btn"
           >
             {collapsed ? <ChevronRight size={15} /> : <ChevronLeft size={15} />}
           </IconButton>
         </div>
+
+        {!collapsed && (warehouses.length > 0 || (clientCtx && clientCtx.clients.length > 0)) ? (
+          <div className="app-sidebar-scope">
+            <span className="app-sidebar-scope-label">Active Scope</span>
+            {warehouses.length > 0 ? (
+              <select
+                aria-label="Global warehouse selector"
+                value={selectedWarehouseId}
+                onChange={(e) => setSelectedWarehouseId(e.target.value)}
+                className="ops-select app-sidebar-select"
+              >
+                {warehouses
+                  .filter(
+                    (w) =>
+                      !clientCtx?.allocatedWarehouseIds ||
+                      clientCtx.allocatedWarehouseIds.includes(w.id) ||
+                      w.id === selectedWarehouseId,
+                  )
+                  .map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.code} — {w.name}
+                    </option>
+                  ))}
+              </select>
+            ) : null}
+            {clientCtx && clientCtx.clients.length > 0 ? (
+              <select
+                aria-label="Global client selector"
+                value={clientCtx.selectedClientId}
+                onChange={(e) => clientCtx.setSelectedClientId(e.target.value)}
+                className="ops-select app-sidebar-select"
+              >
+                <option value="">All Clients</option>
+                {clientCtx.clients.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} — {c.displayName}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+          </div>
+        ) : null}
 
         <nav className="app-nav">
           <NavLink
@@ -646,6 +540,16 @@ export function AppShell({
             );
           })}
         </nav>
+
+        {!collapsed ? (
+          <div className="app-sidebar-footer">
+            <span className="app-sidebar-dot" aria-hidden="true" />
+            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#18181B' }}>ORBIT Network</span>
+              <span style={{ fontSize: 10, color: '#52525B' }}>Indore • Live Sync</span>
+            </div>
+          </div>
+        ) : null}
       </aside>
 
       <div className="app-main-column">
@@ -659,118 +563,57 @@ export function AppShell({
             >
               <Menu size={16} />
             </IconButton>
-            <span className="app-header-context">{workspaceContext}</span>
-            {warehouses.length > 0 ? (
-              <select
-                aria-label="Global warehouse selector"
-                value={selectedWarehouseId}
-                onChange={(e) => setSelectedWarehouseId(e.target.value)}
-                className="ops-select app-header-scope"
-                style={{ maxWidth: 190, height: 32, fontSize: 'var(--text-xs)' }}
+            {user ? (
+              <form
+                onSubmit={handleGlobalSearch}
+                className="app-header-search-form"
+                style={{ position: 'relative', display: 'flex', alignItems: 'center' }}
               >
-                {warehouses
-                  .filter(
-                    (w) =>
-                      !clientCtx?.allocatedWarehouseIds ||
-                      clientCtx.allocatedWarehouseIds.includes(w.id) ||
-                      w.id === selectedWarehouseId,
-                  )
-                  .map((w) => (
-                    <option key={w.id} value={w.id}>
-                      {w.code} — {w.name}
-                    </option>
-                  ))}
-              </select>
-            ) : warehouseContext ? (
-              <span className="app-header-scope">
-                <StatusBadge tone="info" withDot={false}>
-                  {`Warehouse: ${warehouseContext}`}
-                </StatusBadge>
-              </span>
-            ) : scopeLabel ? (
-              <span className="app-header-scope">
-                <StatusBadge tone="neutral" withDot={false}>
-                  {scopeLabel}
-                </StatusBadge>
-              </span>
-            ) : null}
-            {clientCtx && clientCtx.clients.length > 0 ? (
-              <select
-                aria-label="Global client selector"
-                value={clientCtx.selectedClientId}
-                onChange={(e) => clientCtx.setSelectedClientId(e.target.value)}
-                className="ops-select app-header-scope"
-                style={{ maxWidth: 175, height: 32, fontSize: 'var(--text-xs)' }}
-              >
-                <option value="">All Clients</option>
-                {clientCtx.clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.code} — {c.displayName}
-                  </option>
-                ))}
-              </select>
+                <Search
+                  size={15}
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    left: 14,
+                    color: '#9CA3AF',
+                    pointerEvents: 'none',
+                  }}
+                />
+                <input
+                  type="search"
+                  value={globalQuery}
+                  onChange={(e) => setGlobalQuery(e.target.value)}
+                  placeholder="Search order, SKU, LPN..."
+                  aria-label="Global search"
+                  className="ops-input app-header-search-input"
+                />
+              </form>
             ) : null}
           </div>
 
           <div className="app-header-actions" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
             {user ? (
               <>
-                <form
-                  onSubmit={handleGlobalSearch}
-                  className="app-header-scope"
-                  style={{ position: 'relative', display: 'flex', alignItems: 'center' }}
-                >
-                  <Search
-                    size={14}
-                    aria-hidden="true"
-                    style={{
-                      position: 'absolute',
-                      left: 10,
-                      color: 'var(--color-text-secondary)',
-                      pointerEvents: 'none',
-                    }}
-                  />
-                  <input
-                    type="search"
-                    value={globalQuery}
-                    onChange={(e) => setGlobalQuery(e.target.value)}
-                    placeholder="Search order, SKU, LPN..."
-                    aria-label="Global search"
-                    className="ops-input"
-                    style={{
-                      paddingLeft: 30,
-                      height: 32,
-                      width: 210,
-                      fontSize: 'var(--text-xs)',
-                    }}
-                  />
-                </form>
-                <OperationalGuidanceTrigger />
                 <IconButton
                   label="Work queue & notifications"
                   size="sm"
                   onClick={() => navigate('/work')}
                 >
-                  <Bell size={15} />
+                  <Bell size={16} />
                 </IconButton>
                 <div
                   className="app-user-pill"
                   aria-label="Authenticated user"
                   title={`${user.fullName} (${user.email})`}
                 >
-                  <User size={14} aria-hidden="true" />
+                  <span className="app-user-avatar">
+                    <User size={13} aria-hidden="true" />
+                  </span>
                   <span className="app-user-name">
                     {user.fullName && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(user.fullName)
-                      ? `${user.fullName} (${user.email})`
+                      ? user.fullName
                       : user.email}
                   </span>
-                  {user.roles[0] ? (
-                    <span className="app-user-role">
-                      <StatusBadge tone="info" withDot={false}>
-                        {formatRoleLabel(user.roles[0])}
-                      </StatusBadge>
-                    </span>
-                  ) : null}
                 </div>
                 <Button
                   variant="ghost"

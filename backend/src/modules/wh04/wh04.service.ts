@@ -1503,7 +1503,7 @@ export class Wh04Service {
         const wh05Service = new Wh05Service(pool);
         const autoPrincipal: RequestPrincipal = {
           ...principal,
-          roles: ['warehouse_admin'],
+          roles: ['super_admin'],
           hasGlobalWarehouseAccess: true,
         };
         for (const row of linesRes.rows) {

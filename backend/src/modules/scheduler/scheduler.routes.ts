@@ -16,7 +16,7 @@ export function registerSchedulerRoutes(
   app: FastifyInstance,
   scheduler: SchedulerService | null,
 ): void {
-  const adminOnly = requireRole(['warehouse_admin']);
+  const adminOnly = requireRole(['super_admin']);
 
   app.get(
     '/api/v1/scheduler/jobs',

@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { ConsolidationWorkspacePage } from '../src/features/consolidation/ConsolidationWorkspacePage.js';
 
-const mockRoles = ['warehouse_admin', 'packing_operator'];
+const mockRoles = ['super_admin', 'packing_operator'];
 
 vi.mock('../src/app/AuthContext.js', () => ({
   useAuth: () => ({

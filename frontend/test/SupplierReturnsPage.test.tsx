@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { SupplierReturnsPage } from '../src/features/supplierReturns/SupplierReturnsPage.js';
 
-const mockRoles = ['warehouse_admin', 'warehouse_manager'];
+const mockRoles = ['super_admin', 'store_manager'];
 
 vi.mock('../src/app/AuthContext.js', () => ({
   useAuth: () => ({

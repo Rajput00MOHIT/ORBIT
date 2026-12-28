@@ -820,7 +820,7 @@ export class CarrierService {
       userId: '00000000-0000-0000-0000-000000000000',
       email: 'scheduler@ops.local',
       fullName: 'System Scheduler',
-      roles: ['warehouse_admin'],
+      roles: ['super_admin'],
       warehouseIds: [],
       hasGlobalWarehouseAccess: true,
     };

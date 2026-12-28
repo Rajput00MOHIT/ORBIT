@@ -92,11 +92,11 @@ describe('WH-12 Returns & Reverse Logistics Contracts', () => {
     expect(badResolve.success).toBe(false);
   });
 
-  it('reuses receiving_operator in WH12 role groups without adding returns_operator', () => {
-    expect(WH12_EXECUTE_ROLES).toContain('receiving_operator');
-    expect(WH12_READ_ROLES).toContain('receiving_operator');
-    expect(WH12_NAV_ROLES).toContain('receiving_operator');
-    expect(WH12_MANAGE_ROLES).not.toContain('receiving_operator');
-    expect(WH12_EXECUTE_ROLES).not.toContain('picking_operator');
+  it('reuses store_receiver in WH12 role groups without adding returns_operator', () => {
+    expect(WH12_EXECUTE_ROLES).toContain('store_receiver');
+    expect(WH12_READ_ROLES).toContain('store_receiver');
+    expect(WH12_NAV_ROLES).toContain('store_receiver');
+    expect(WH12_MANAGE_ROLES).not.toContain('store_receiver');
+    expect(WH12_EXECUTE_ROLES).not.toContain('store_picker_packer');
   });
 });

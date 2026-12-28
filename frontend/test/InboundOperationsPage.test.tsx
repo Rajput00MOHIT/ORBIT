@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { InboundOperationsPage } from '../src/features/inboundOps/InboundOperationsPage.js';
 
-const mockRoles = ['warehouse_admin', 'receiving_operator'];
+const mockRoles = ['super_admin', 'store_receiver'];
 
 vi.mock('../src/app/AuthContext.js', () => ({
   useAuth: () => ({

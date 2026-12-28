@@ -7,7 +7,13 @@ import type { RequestPrincipal } from '../../middleware/auth.js';
 import { AppError } from '../../utils/errors.js';
 import { createDefaultStorageAdapter, type StorageAdapter } from './storage.adapter.js';
 
-export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
+export const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB fallback
+export const MAX_KYC_DOCUMENT_BYTES = 5 * 1024 * 1024; // 5 MB per KYC document (FR-0.08)
+export const MAX_PRODUCT_IMAGE_BYTES = 2 * 1024 * 1024; // 2 MB per image (FR-0.08)
+
+function runVirusScanHook(_buf: Buffer, _filename: string): void {
+  // Hook point for AV daemon (e.g. ClamAV) integration in deployment environments
+}
 
 export const ALLOWED_ENTITY_TYPES = [
   'product_media',
@@ -237,17 +243,30 @@ export class FilesService {
     if (params.buffer.length === 0) {
       throw new AppError({ statusCode: 400, code: 'VALIDATION_ERROR', message: 'Uploaded file is empty.' });
     }
-    if (params.buffer.length > MAX_FILE_SIZE_BYTES) {
-      throw new AppError({ statusCode: 400, code: 'VALIDATION_ERROR', message: `File exceeds maximum size of ${MAX_FILE_SIZE_BYTES / (1024 * 1024)} MB.` });
+    const maxAllowedBytes =
+      params.entityType === 'product_media'
+        ? MAX_PRODUCT_IMAGE_BYTES
+        : params.entityType === 'client_document'
+          ? MAX_KYC_DOCUMENT_BYTES
+          : MAX_FILE_SIZE_BYTES;
+    if (params.buffer.length > maxAllowedBytes) {
+      throw new AppError({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: `File exceeds maximum size of ${maxAllowedBytes / (1024 * 1024)} MB.`,
+      });
     }
     if (!ALLOWED_ENTITY_TYPES.includes(params.entityType)) {
       throw new AppError({ statusCode: 400, code: 'VALIDATION_ERROR', message: 'Invalid entityType.' });
     }
+    runVirusScanHook(params.buffer, params.filename);
 
-    const isClientUser = principal.roles.includes('client_user') && !principal.roles.some((r) => r !== 'client_user');
-    if (isClientUser) {
+    const isSellerOnly =
+      principal.roles.some((r) => r === 'seller_owner' || r === 'seller_staff') &&
+      !principal.roles.some((r) => (INTERNAL_ROLES as readonly string[]).includes(r));
+    if (isSellerOnly) {
       if (!params.clientId || !(principal.clientIds ?? []).includes(params.clientId)) {
-        throw new AppError({ statusCode: 403, code: 'PERMISSION_DENIED', message: 'Client users can only upload files for their assigned client.' });
+        throw new AppError({ statusCode: 403, code: 'PERMISSION_DENIED', message: 'Seller users can only upload files for their assigned seller account.' });
       }
     } else if (params.warehouseId && !principal.hasGlobalWarehouseAccess && !principal.warehouseIds.includes(params.warehouseId)) {
       throw new AppError({ statusCode: 403, code: 'PERMISSION_DENIED', message: 'Warehouse is outside your scope.' });
@@ -318,8 +337,10 @@ export class FilesService {
       conds.push(`warehouse_id = $${params.length}`);
     }
 
-    const isClientOnly = principal.roles.includes('client_user') && !principal.roles.some((r) => r !== 'client_user');
-    if (isClientOnly) {
+    const isSellerOnly =
+      principal.roles.some((r) => r === 'seller_owner' || r === 'seller_staff') &&
+      !principal.roles.some((r) => (INTERNAL_ROLES as readonly string[]).includes(r));
+    if (isSellerOnly) {
       params.push(principal.clientIds ?? []);
       conds.push(`client_id = ANY($${params.length}::uuid[])`);
     } else if (!principal.hasGlobalWarehouseAccess) {

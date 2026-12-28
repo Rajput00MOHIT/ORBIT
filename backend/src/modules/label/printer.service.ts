@@ -212,8 +212,8 @@ export class PrinterService {
     const timestamp = new Date().toISOString();
     const payload =
       printer.printLanguage === 'zpl'
-        ? `^XA^FO40,40^A0N,36,36^FDWAREHOUSE KINETICS TEST PRINT^FS^FO40,90^A0N,26,26^FDPrinter: ${printer.printerName} (${printer.labelSize})^FS^FO40,130^A0N,22,22^FDTime: ${timestamp}^FS^XZ`
-        : `<div class="label-test"><strong>WAREHOUSE KINETICS TEST PRINT</strong><div>Printer: ${printer.printerName} (${printer.labelSize})</div><div>${timestamp}</div></div>`;
+        ? `^XA^FO40,40^A0N,36,36^FDORBIT TEST PRINT^FS^FO40,90^A0N,26,26^FDPrinter: ${printer.printerName} (${printer.labelSize})^FS^FO40,130^A0N,22,22^FDTime: ${timestamp}^FS^XZ`
+        : `<div class="label-test"><strong>ORBIT TEST PRINT</strong><div>Printer: ${printer.printerName} (${printer.labelSize})</div><div>${timestamp}</div></div>`;
 
     const jobId = randomUUID();
     await this.pool.query(

@@ -43,13 +43,13 @@ export function LoginPage() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
             <img
               src="/wk-logo.png"
-              alt="Warehouse Kinetics"
+              alt="ORBIT"
               style={{ width: 34, height: 34, objectFit: 'contain' }}
             />
             <div>
-              <h1 style={{ margin: 0, fontSize: 'var(--text-lg)' }}>Warehouse Kinetics Scan</h1>
+              <h1 style={{ margin: 0, fontSize: 'var(--text-lg)' }}>ORBIT Scan</h1>
               <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>
-                Warehouse Floor Operator Sign-In
+                Optimized Retail &amp; Inventory Business Intelligence Technology
               </div>
             </div>
           </div>

@@ -6,7 +6,7 @@ import { ToastProvider } from '@ops/ui';
 import { PutawayWorkspacePage } from '../src/features/putaway/PutawayWorkspacePage.js';
 import { PutawayTaskDetailPage } from '../src/features/putaway/PutawayTaskDetailPage.js';
 
-let mockRoles: string[] = ['operations_supervisor'];
+let mockRoles: string[] = ['store_manager'];
 let mockUserId = '33333333-3333-4333-8333-333333333333';
 let mockAccessibleWarehouses: string[] = ['11111111-1111-4111-8111-111111111111'];
 let mockGlobalAccess = true;
@@ -146,7 +146,7 @@ describe('Putaway & Storage Workspace (WH-05)', () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
-    mockRoles = ['operations_supervisor'];
+    mockRoles = ['store_manager'];
     mockUserId = '33333333-3333-4333-8333-333333333333';
     mockAccessibleWarehouses = [WH_A];
     mockGlobalAccess = true;
@@ -315,7 +315,7 @@ describe('Putaway & Storage Workspace (WH-05)', () => {
   });
 
   it('enforces role visibility, supports claim/start/multi-bin placement with serial tracking, and shows distinct handoff states', async () => {
-    mockRoles = ['receiving_operator'];
+    mockRoles = ['store_receiver'];
     let currentTask = {
       ...sampleTask,
       status: 'pending' as 'pending' | 'assigned' | 'in_progress' | 'completed',
@@ -469,7 +469,7 @@ describe('Putaway & Storage Workspace (WH-05)', () => {
   });
 
   it('supports exception creation, non-self resolution block, and cancellation confirmation', async () => {
-    mockRoles = ['operations_supervisor'];
+    mockRoles = ['store_manager'];
     const currentTask = {
       ...sampleTask,
       status: 'exception_hold' as const,
@@ -523,7 +523,7 @@ describe('Putaway & Storage Workspace (WH-05)', () => {
           success: true,
           data: {
             items: [
-              { id: OTHER_USER_ID, fullName: 'Receiving Operator 1', roles: ['receiving_operator'] },
+              { id: OTHER_USER_ID, fullName: 'Receiving Operator 1', roles: ['store_receiver'] },
             ],
           },
         });
@@ -584,7 +584,7 @@ describe('Putaway & Storage Workspace (WH-05)', () => {
   });
 
   it('allows supervisor assignment via warehouse-scoped operator select without UUID entry', async () => {
-    mockRoles = ['operations_supervisor'];
+    mockRoles = ['store_manager'];
     const currentTask = {
       ...sampleTask,
       status: 'pending' as const,
@@ -601,7 +601,7 @@ describe('Putaway & Storage Workspace (WH-05)', () => {
           success: true,
           data: {
             items: [
-              { id: OTHER_USER_ID, fullName: 'Receiving Operator 1', roles: ['receiving_operator'] },
+              { id: OTHER_USER_ID, fullName: 'Receiving Operator 1', roles: ['store_receiver'] },
             ],
           },
         });

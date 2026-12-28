@@ -16,12 +16,46 @@ export const AuthUserSchema = z.object({
   roles: z.array(RoleSchema),
   hasGlobalWarehouseAccess: z.boolean(),
   warehouseIds: z.array(UuidSchema),
+  storeIds: z.array(UuidSchema).optional(),
   clientIds: z.array(UuidSchema).optional(),
+  sellerIds: z.array(UuidSchema).optional(),
+  principalType: z.enum(['staff', 'seller', 'buyer', 'rider']).optional(),
   mustChangePassword: z.boolean().optional(),
   employeeId: z.string().nullable().optional(),
   department: z.string().nullable().optional(),
 });
 export type AuthUser = z.infer<typeof AuthUserSchema>;
+
+export const OtpRequestSchema = z.object({
+  phone: z.string().trim().min(8).max(20),
+  role: z.enum(['buyer', 'rider']).default('buyer'),
+});
+export type OtpRequest = z.infer<typeof OtpRequestSchema>;
+
+export const OtpVerifyRequestSchema = z.object({
+  phone: z.string().trim().min(8).max(20),
+  otp: z.string().trim().regex(/^\d{6}$/, 'OTP must be 6 digits'),
+  role: z.enum(['buyer', 'rider']).default('buyer'),
+  deviceLabel: z.string().trim().max(120).optional(),
+  platform: z.enum(['android', 'ios', 'web', 'handheld']).default('android'),
+  pushToken: z.string().trim().max(512).optional(),
+});
+export type OtpVerifyRequest = z.infer<typeof OtpVerifyRequestSchema>;
+
+export const RefreshTokenRequestSchema = z.object({
+  refreshToken: z.string().trim().min(16).max(512),
+});
+export type RefreshTokenRequest = z.infer<typeof RefreshTokenRequestSchema>;
+
+export const OtpTokenDataSchema = z.object({
+  accessToken: z.string(),
+  refreshToken: z.string(),
+  tokenType: z.literal('Bearer'),
+  expiresInSeconds: z.number().int().positive(),
+  subjectId: UuidSchema,
+  role: z.enum(['buyer', 'rider']),
+});
+export type OtpTokenData = z.infer<typeof OtpTokenDataSchema>;
 
 export const ForgotPasswordRequestSchema = z.object({
   email: z.string().trim().email(),

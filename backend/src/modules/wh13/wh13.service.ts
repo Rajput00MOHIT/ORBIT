@@ -1971,7 +1971,7 @@ export class Wh13Service {
       userId: actor.actorId,
       email: 'scheduler@ops.local',
       fullName: 'System Scheduler',
-      roles: ['warehouse_admin', 'finance_manager'],
+      roles: ['super_admin', 'finance_admin'],
       warehouseIds: [],
       hasGlobalWarehouseAccess: true,
     };
@@ -2060,7 +2060,7 @@ export class Wh13Service {
       userId: actor.actorId,
       email: 'scheduler@ops.local',
       fullName: 'System Scheduler',
-      roles: ['warehouse_admin', 'finance_manager'],
+      roles: ['super_admin', 'finance_admin'],
       warehouseIds: [],
       hasGlobalWarehouseAccess: true,
     };

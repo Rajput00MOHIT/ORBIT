@@ -19,11 +19,9 @@ function getAppOrigin(): string {
 }
 
 const MANAGER_ASSIGNABLE_ROLES = new Set<InternalRole>([
-  'operations_supervisor',
-  'inventory_controller',
-  'receiving_operator',
-  'picking_operator',
-  'viewer',
+  'store_manager',
+  'store_receiver',
+  'store_picker_packer',
 ]);
 
 const TEMP_PASSWORD_TTL_HOURS = 24;
@@ -48,7 +46,7 @@ export class UsersService {
   }
 
   private isAdmin(principal: RequestPrincipal): boolean {
-    return principal.roles.includes('warehouse_admin');
+    return principal.roles.includes('super_admin');
   }
 
   private assertRoleAssignmentAllowed(
@@ -65,7 +63,7 @@ export class UsersService {
       throw new AppError({
         statusCode: 403,
         code: 'PERMISSION_DENIED',
-        message: 'Only warehouse_admin can grant global warehouse access.',
+        message: 'Only super_admin can grant global warehouse access.',
       });
     }
 
@@ -307,12 +305,12 @@ export class UsersService {
           channels: ['email'],
           recipientUserId: result.employee.id,
           recipientAddress: result.employee.email,
-          subject: 'Warehouse Kinetics — Activate Your Account',
-          body: `Hello ${result.employee.fullName},\n\nYou have been invited to Warehouse Kinetics WMS.\n\nClick this link to set your password and activate your account:\n${inviteUrl}`,
+          subject: 'ORBIT — Activate Your Account',
+          body: `Hello ${result.employee.fullName},\n\nYou have been invited to ORBIT.\n\nClick this link to set your password and activate your account:\n${inviteUrl}`,
           payload: {
             userId: result.employee.id,
             inviteUrl,
-            html: `<div style="font-family:sans-serif;line-height:1.6;color:#1e293b"><h3>Welcome to Warehouse Kinetics</h3><p>Hello ${result.employee.fullName},</p><p>Your employee account has been created. Click the button below to set your password and activate your account:</p><p style="margin:20px 0"><a href="${inviteUrl}" style="background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600">Activate Account</a></p></div>`,
+            html: `<div style="font-family:sans-serif;line-height:1.6;color:#1e293b"><h3>Welcome to ORBIT</h3><p>Hello ${result.employee.fullName},</p><p>Your employee account has been created. Click the button below to set your password and activate your account:</p><p style="margin:20px 0"><a href="${inviteUrl}" style="background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600">Activate Account</a></p></div>`,
           },
         });
       } else if (result.issuedTemporaryPassword) {
@@ -323,8 +321,8 @@ export class UsersService {
           channels: ['email'],
           recipientUserId: result.employee.id,
           recipientAddress: result.employee.email,
-          subject: 'Warehouse Kinetics — Your Employee Account Credentials',
-          body: `Hello ${result.employee.fullName},\n\nYour Warehouse Kinetics WMS account has been created.\n\nLogin URL: ${loginUrl}\nEmail: ${result.employee.email}\nTemporary Password: ${result.issuedTemporaryPassword}\n\nYou will be asked to change your password on first sign-in.`,
+          subject: 'ORBIT — Your Employee Account Credentials',
+          body: `Hello ${result.employee.fullName},\n\nYour ORBIT account has been created.\n\nLogin URL: ${loginUrl}\nEmail: ${result.employee.email}\nTemporary Password: ${result.issuedTemporaryPassword}\n\nYou will be asked to change your password on first sign-in.`,
           payload: { userId: result.employee.id, loginUrl },
         });
       }
@@ -364,6 +362,27 @@ export class UsersService {
           code: 'VALIDATION_ERROR',
           message: 'You cannot deactivate your own account.',
         });
+      }
+
+      // BRL-0.06: At least one active super_admin must remain
+      const removingSuperAdmin =
+        before.roles.includes('super_admin') &&
+        ((input.roles !== undefined && !input.roles.includes('super_admin')) || input.isActive === false);
+      if (removingSuperAdmin) {
+        const otherRes = await tx.query<{ count: string }>(
+          `SELECT COUNT(DISTINCT u.id)::text AS count
+           FROM users u
+           JOIN user_roles ur ON ur.user_id = u.id
+           WHERE ur.role = 'super_admin' AND u.is_active = true AND u.id <> $1`,
+          [userId],
+        );
+        if (Number(otherRes.rows[0]?.count ?? 0) === 0) {
+          throw new AppError({
+            statusCode: 400,
+            code: 'VALIDATION_ERROR',
+            message: 'Cannot deactivate or remove the last active super_admin.',
+          });
+        }
       }
 
       await tx.query(
@@ -449,6 +468,23 @@ export class UsersService {
       }
       this.assertEmployeeManageable(principal, before);
 
+      if (!isActive && before.roles.includes('super_admin')) {
+        const otherRes = await tx.query<{ count: string }>(
+          `SELECT COUNT(DISTINCT u.id)::text AS count
+           FROM users u
+           JOIN user_roles ur ON ur.user_id = u.id
+           WHERE ur.role = 'super_admin' AND u.is_active = true AND u.id <> $1`,
+          [userId],
+        );
+        if (Number(otherRes.rows[0]?.count ?? 0) === 0) {
+          throw new AppError({
+            statusCode: 400,
+            code: 'VALIDATION_ERROR',
+            message: 'Cannot deactivate the last active super_admin.',
+          });
+        }
+      }
+
       await tx.query(
         `UPDATE users SET is_active = $2, updated_at = CURRENT_TIMESTAMP WHERE id = $1`,
         [userId, isActive],
@@ -519,12 +555,12 @@ export class UsersService {
         channels: ['email'],
         recipientUserId: result.userId,
         recipientAddress: result.email,
-        subject: 'Warehouse Kinetics — Activate Your Account',
-        body: `Hello ${result.fullName},\n\nClick this link to set your password and activate your Warehouse Kinetics WMS account:\n${inviteUrl}`,
+        subject: 'ORBIT — Activate Your Account',
+        body: `Hello ${result.fullName},\n\nClick this link to set your password and activate your ORBIT account:\n${inviteUrl}`,
         payload: {
           userId: result.userId,
           inviteUrl,
-          html: `<div style="font-family:sans-serif;line-height:1.6;color:#1e293b"><h3>Activate Your Account</h3><p>Hello ${result.fullName},</p><p>Click the button below to set your password and activate your Warehouse Kinetics WMS account:</p><p style="margin:20px 0"><a href="${inviteUrl}" style="background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600">Activate Account</a></p></div>`,
+          html: `<div style="font-family:sans-serif;line-height:1.6;color:#1e293b"><h3>Activate Your Account</h3><p>Hello ${result.fullName},</p><p>Click the button below to set your password and activate your ORBIT account:</p><p style="margin:20px 0"><a href="${inviteUrl}" style="background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;font-weight:600">Activate Account</a></p></div>`,
         },
       });
     } catch {

@@ -45,7 +45,7 @@ const SYSTEM_PRINCIPAL: RequestPrincipal = {
   userId: '00000000-0000-0000-0000-000000000000',
   email: 'scheduler@ops.local',
   fullName: 'System Scheduler',
-  roles: ['warehouse_admin'],
+  roles: ['super_admin'],
   hasGlobalWarehouseAccess: true,
   warehouseIds: [],
   mustChangePassword: false,
@@ -54,7 +54,7 @@ const SYSTEM_PRINCIPAL: RequestPrincipal = {
 function makeSystemActor(jobKey: string): AuditActorContext {
   return {
     actorId: SYSTEM_PRINCIPAL.userId,
-    actorRole: 'warehouse_admin',
+    actorRole: 'super_admin',
     requestId: `scheduler:${jobKey}:${randomUUID()}`,
   };
 }
@@ -470,6 +470,189 @@ export class SchedulerService {
 
       case 'carrier.tracking_sync': {
         return this.carrierService.syncAllActiveTracking();
+      }
+
+      case 'inventory.expiry_sweep': {
+        const [expiredRes, nearRes] = await Promise.all([
+          this.pool.query<{ cnt: string }>(
+            `WITH moved AS (
+               UPDATE inventory_balances
+               SET stock_state = 'expired', updated_at = NOW()
+               WHERE stock_state = 'available'
+                 AND on_hand_qty_base > 0
+                 AND expiry_date IS NOT NULL
+                 AND expiry_date <= CURRENT_DATE
+               RETURNING id
+             )
+             SELECT COUNT(*)::text AS cnt FROM moved`,
+          ),
+          this.pool.query<{ cnt: string }>(
+            `SELECT COUNT(*)::text AS cnt
+             FROM inventory_balances ib
+             JOIN products p ON p.id = ib.product_id
+             LEFT JOIN categories c ON c.id = p.category_id
+             WHERE ib.stock_state = 'available'
+               AND ib.on_hand_qty_base > 0
+               AND ib.expiry_date IS NOT NULL
+               AND ib.expiry_date > CURRENT_DATE
+               AND ib.expiry_date <= CURRENT_DATE + (COALESCE(c.near_expiry_days, 7) * INTERVAL '1 day')`,
+          ),
+        ]);
+        return {
+          expiredLotsMoved: Number(expiredRes.rows[0]?.cnt ?? 0),
+          nearExpiryLotsCount: Number(nearRes.rows[0]?.cnt ?? 0),
+        };
+      }
+
+      case 'inventory.velocity_refresh': {
+        const res = await this.pool.query<{ cnt: string }>(
+          `WITH agg AS (
+             SELECT
+               o.warehouse_id,
+               ol.product_id,
+               SUM(ol.qty_ordered)::numeric AS units_14d,
+               ROUND((SUM(ol.qty_ordered)::numeric / 14.0), 4) AS avg_daily_units
+             FROM store_order_lines ol
+             JOIN store_orders o ON o.id = ol.order_id
+             WHERE o.status NOT IN ('cancelled')
+               AND o.placed_at >= NOW() - INTERVAL '14 days'
+             GROUP BY o.warehouse_id, ol.product_id
+           ),
+           ranked AS (
+             SELECT
+               warehouse_id,
+               product_id,
+               units_14d,
+               avg_daily_units,
+               PERCENT_RANK() OVER (PARTITION BY warehouse_id ORDER BY units_14d DESC) AS pct_rank
+             FROM agg
+           ),
+           upserted AS (
+             INSERT INTO sku_velocity (warehouse_id, product_id, units_14d, avg_daily_units, abc_class, updated_at)
+             SELECT
+               warehouse_id,
+               product_id,
+               units_14d,
+               avg_daily_units,
+               CASE WHEN pct_rank <= 0.2 THEN 'A' WHEN pct_rank <= 0.5 THEN 'B' ELSE 'C' END,
+               NOW()
+             FROM ranked
+             ON CONFLICT (warehouse_id, product_id) DO UPDATE
+               SET units_14d = EXCLUDED.units_14d,
+                   avg_daily_units = EXCLUDED.avg_daily_units,
+                   abc_class = EXCLUDED.abc_class,
+                   updated_at = NOW()
+             RETURNING warehouse_id
+           )
+           SELECT COUNT(*)::text AS cnt FROM upserted`,
+        );
+        return { skusRefreshed: Number(res.rows[0]?.cnt ?? 0) };
+      }
+
+      case 'counts.generate_tasks': {
+        const aItems = await this.pool.query<{
+          warehouse_id: string;
+          client_id: string;
+          product_id: string;
+          location_id: string;
+          available_qty_base: string;
+        }>(
+          `SELECT sv.warehouse_id, ib.client_id, sv.product_id, ib.location_id, (ib.on_hand_qty_base - ib.reserved_qty_base)::text AS available_qty_base
+           FROM sku_velocity sv
+           JOIN inventory_balances ib ON ib.warehouse_id = sv.warehouse_id AND ib.product_id = sv.product_id
+           WHERE sv.abc_class = 'A'
+             AND ib.stock_state = 'available'
+             AND (ib.on_hand_qty_base - ib.reserved_qty_base) > 0
+           LIMIT 50`,
+        );
+        return { eligibleAItems: aItems.rows.length };
+      }
+
+      case 'sellers.fssai_expiry': {
+        const res = await this.pool.query<{ cnt: string }>(
+          `WITH disabled AS (
+             UPDATE store_product_listings spl
+             SET is_listed = false, updated_at = NOW()
+             FROM products p
+             JOIN clients c ON c.id = p.client_id
+             WHERE spl.product_id = p.id
+               AND spl.is_listed = true
+               AND c.fssai_expiry IS NOT NULL
+               AND c.fssai_expiry < CURRENT_DATE
+             RETURNING spl.id
+           )
+           SELECT COUNT(*)::text AS cnt FROM disabled`,
+        );
+        return { listingsDisabled: Number(res.rows[0]?.cnt ?? 0) };
+      }
+
+      case 'contracts.expiry_alerts': {
+        const res = await this.pool.query<{ id: string; contract_number: string; days_left: string }>(
+          `SELECT id, contract_number, (end_date - CURRENT_DATE)::text AS days_left
+           FROM client_contracts
+           WHERE status = 'active'
+             AND end_date IS NOT NULL
+             AND (end_date - CURRENT_DATE) IN (30, 15, 3)`,
+        );
+        return { expiringContracts: res.rows.length, contracts: res.rows };
+      }
+
+      case 'invites.reminders': {
+        const res = await this.pool.query<{ id: string; age_days: string }>(
+          `SELECT id, FLOOR(EXTRACT(EPOCH FROM (NOW() - created_at)) / 86400)::text AS age_days
+           FROM seller_invites
+           WHERE status IN ('invited', 'started')
+             AND expires_at > NOW()
+             AND FLOOR(EXTRACT(EPOCH FROM (NOW() - created_at)) / 86400) IN (2, 5)`,
+        );
+        return { remindersDue: res.rows.length, inviteIds: res.rows.map((r) => r.id) };
+      }
+
+      case 'commission.settlement_run': {
+        const res = await this.pool.query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt
+           FROM store_orders
+           WHERE status = 'delivered'
+             AND updated_at <= NOW() - INTERVAL '2 days'`,
+        );
+        return { eligibleDeliveredOrders: Number(res.rows[0]?.cnt ?? 0) };
+      }
+
+      case 'orders.payment_timeout': {
+        const res = await this.pool.query<{ cnt: string }>(
+          `WITH expired AS (
+             UPDATE store_orders
+             SET status = 'payment_failed', updated_at = NOW()
+             WHERE status = 'pending_payment'
+               AND payment_expires_at IS NOT NULL
+               AND payment_expires_at <= NOW()
+             RETURNING id
+           )
+           SELECT COUNT(*)::text AS cnt FROM expired`,
+        );
+        return { expiredOrders: Number(res.rows[0]?.cnt ?? 0) };
+      }
+
+      case 'payments.reconcile': {
+        const res = await this.pool.query<{ cnt: string }>(
+          `SELECT COUNT(*)::text AS cnt
+           FROM payments p
+           JOIN store_orders o ON o.id = p.order_id
+           WHERE p.status = 'captured' AND o.payment_status <> 'paid'`,
+        );
+        return { mismatchedPayments: Number(res.rows[0]?.cnt ?? 0) };
+      }
+
+      case 'riders.pings_cleanup': {
+        const res = await this.pool.query<{ cnt: string }>(
+          `WITH deleted AS (
+             DELETE FROM rider_location_pings
+             WHERE created_at < NOW() - INTERVAL '7 days'
+             RETURNING id
+           )
+           SELECT COUNT(*)::text AS cnt FROM deleted`,
+        );
+        return { deletedPings: Number(res.rows[0]?.cnt ?? 0) };
       }
 
       default:

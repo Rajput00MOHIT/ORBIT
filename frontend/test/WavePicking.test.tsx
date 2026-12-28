@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ToastProvider } from '@ops/ui';
 import { WaveDetailPage } from '../src/features/picking/WaveDetailPage.js';
 
-const mockRoles = ['warehouse_admin'];
+const mockRoles = ['super_admin'];
 
 vi.mock('../src/app/AuthContext.js', () => ({
   useAuth: () => ({

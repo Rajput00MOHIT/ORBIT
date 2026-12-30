@@ -135,9 +135,14 @@ export function DeliveriesScreen({
       setLocalError('Enter the 4-digit buyer delivery OTP or capture a doorstep proof photo.');
       return;
     }
-    const codCollected = d.paymentMode === 'cod' ? Number(codMap[d.id] ?? d.codAmountInr) : 0;
-    if (d.paymentMode === 'cod' && (Number.isNaN(codCollected) || codCollected < 0)) {
-      setLocalError('Enter a valid cash amount collected from the buyer.');
+    const rawCod = (codMap[d.id] ?? '').trim();
+    if (d.paymentMode === 'cod' && rawCod.length === 0) {
+      setLocalError(`Confirm exact cash collected (due ₹${d.codAmountInr}) before completing delivery.`);
+      return;
+    }
+    const codCollected = d.paymentMode === 'cod' ? Number(rawCod) : 0;
+    if (d.paymentMode === 'cod' && (Number.isNaN(codCollected) || codCollected < 0 || codCollected > d.codAmountInr)) {
+      setLocalError(`Enter a valid cash amount between ₹0 and ₹${d.codAmountInr}.`);
       return;
     }
     if (d.paymentMode === 'cod' && codCollected < d.codAmountInr) {
@@ -299,12 +304,21 @@ export function DeliveriesScreen({
 
                   {cod && (
                     <>
-                      <Text style={styles.label}>Cash Collected (₹{d.codAmountInr})</Text>
+                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                        <Text style={styles.label}>Cash Collected (Due ₹{d.codAmountInr})</Text>
+                        <TouchableOpacity
+                          onPress={() => setCodMap((m) => ({ ...m, [d.id]: String(d.codAmountInr) }))}
+                        >
+                          <Text style={{ fontSize: 12, fontWeight: '700', color: colors.primary }}>
+                            Full ₹{d.codAmountInr} Received
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
                       <TextInput
                         style={sharedStyles.input}
-                        placeholder={String(d.codAmountInr)}
+                        placeholder={`Enter actual cash received (₹${d.codAmountInr})`}
                         placeholderTextColor={colors.textSubtle}
-                        value={codMap[d.id] ?? String(d.codAmountInr)}
+                        value={codMap[d.id] ?? ''}
                         onChangeText={(v) => setCodMap((m) => ({ ...m, [d.id]: v }))}
                         keyboardType="numeric"
                       />

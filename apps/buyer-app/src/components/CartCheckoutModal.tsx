@@ -502,17 +502,22 @@ export function CartCheckoutModal({
               <Text style={s.secHead}>Payment Method</Text>
               {(
                 [
-                  ['UPI', 'UPI (GPay, PhonePe, Paytm)', 'flash-outline'],
-                  ['CARD', 'Credit / Debit Card', 'card-outline'],
-                  ['NETBANKING', 'Net Banking', 'business-outline'],
-                  ['WALLET', `ORBIT Wallet (₹${walletBalanceInr})`, 'wallet-outline'],
-                  ['COD', 'Cash on Delivery (Pay via Cash/QR)', 'cash-outline'],
+                  ['COD', 'Cash on Delivery (Active Pilot Mode)', 'cash-outline', true],
+                  ['UPI', 'UPI — Unavailable (Gateway Setup Pending)', 'flash-outline', false],
+                  ['CARD', 'Credit / Debit Card — Unavailable', 'card-outline', false],
+                  ['NETBANKING', 'Net Banking — Unavailable', 'business-outline', false],
+                  ['WALLET', `ORBIT Wallet (₹${walletBalanceInr}) — Unavailable`, 'wallet-outline', false],
                 ] as const
-              ).map(([key, label, icon]) => (
+              ).map(([key, label, icon, enabled]) => (
                 <TouchableOpacity
                   key={key}
-                  style={[s.payRow, paymentMethod === key && s.payRowActive]}
-                  onPress={() => setPaymentMethod(key)}
+                  disabled={!enabled}
+                  style={[
+                    s.payRow,
+                    paymentMethod === key && s.payRowActive,
+                    !enabled && { opacity: 0.45 },
+                  ]}
+                  onPress={() => enabled && setPaymentMethod(key)}
                 >
                   <Ionicons name={icon} size={19} color={paymentMethod === key ? COLORS.primary : COLORS.textSecondary} />
                   <Text style={[s.payTxt, paymentMethod === key && { color: COLORS.primaryDark, fontWeight: '800' }]}>

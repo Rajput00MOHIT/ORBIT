@@ -237,13 +237,34 @@ export function OrdersDispatchScreen({ token }: OrdersDispatchScreenProps) {
     setBusyId('pack');
     setError(null);
     try {
-      await storeApi(`/api/v1/store/orders/${activeOrder.id}/pack`, {
+      const res = await storeApi<{
+        status?: string;
+        cancelledAllShort?: boolean;
+        shortageCount?: number;
+        totalInr?: number;
+      }>(`/api/v1/store/orders/${activeOrder.id}/pack`, {
         method: 'POST',
         token,
         body: { bagCount: Math.max(1, Number(bagCount || 1)) },
       });
+      if (res.cancelledAllShort || res.status === 'cancelled') {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        Alert.alert(
+          'Order Cancelled (All Items Short)',
+          `${activeOrder.orderNumber} was cancelled because zero units remained available. No bag was created.`,
+        );
+        setActiveOrder(null);
+        setStage('new');
+        await loadBoard(true);
+        return;
+      }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert('Order Packed', `${activeOrder.orderNumber} moved to Ready for Dispatch.`);
+      Alert.alert(
+        'Order Packed',
+        res.shortageCount && res.shortageCount > 0
+          ? `${activeOrder.orderNumber} moved to Ready (${res.shortageCount} short line(s), revised ₹${res.totalInr ?? '-'}).`
+          : `${activeOrder.orderNumber} moved to Ready for Dispatch.`,
+      );
       setActiveOrder(null);
       setStage('ready_for_dispatch');
       await loadBoard(true);

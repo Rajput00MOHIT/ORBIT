@@ -1709,21 +1709,21 @@ export class StoreService {
       if (!order) {
         throw new AppError({ statusCode: 404, code: 'NOT_FOUND', message: 'Order not found for packing.' });
       }
-      if (!['picking', 'packing', 'new'].includes(order.status)) {
+      if (!['picking', 'packing'].includes(order.status)) {
         throw new AppError({
           statusCode: 409,
           code: 'CONFLICT',
-          message: `Order in status '${order.status}' cannot be packed.`,
+          message: `Order in status '${order.status}' cannot be packed. Accept order for picking first.`,
         });
       }
 
-      // F2: Block packing while any buyer substitution offer is still awaiting approval
+      // F2: Query canonical substitution_requests table — never swallow DB errors as zero count
       const pendingSubRes = await tx.query<{ cnt: string }>(
         `SELECT COUNT(*)::text AS cnt
-         FROM order_substitutions
+         FROM substitution_requests
          WHERE order_id = $1 AND status = 'pending' AND expires_at > NOW()`,
         [orderId],
-      ).catch(() => ({ rows: [{ cnt: '0' }] }));
+      );
       if (Number(pendingSubRes.rows[0]?.cnt ?? 0) > 0) {
         throw new AppError({
           statusCode: 409,
@@ -1801,8 +1801,9 @@ export class StoreService {
           (sum, l) => sum + Number(l.qty_picked ?? 0) * Number(l.unit_price_inr),
           0,
         );
-        const nonGoodsDelta = Math.max(0, Number(order.total_inr) - Number(order.subtotal_inr));
-        revisedTotal = Math.round((fulfilledSubtotal + nonGoodsDelta) * 100) / 100;
+        // F3: Preserve signed delta (fees minus discounts) so fixed discounts stay applied on shortages
+        const nonGoodsDelta = Math.round((Number(order.total_inr) - Number(order.subtotal_inr)) * 100) / 100;
+        revisedTotal = Math.max(0, Math.round((fulfilledSubtotal + nonGoodsDelta) * 100) / 100);
         await tx.query(
           `UPDATE store_orders
            SET status = 'ready_for_dispatch',

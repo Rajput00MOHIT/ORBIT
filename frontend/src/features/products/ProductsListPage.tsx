@@ -527,10 +527,10 @@ export function ProductsListPage() {
                 setPage(1);
               }}
               options={[
-                ...(user?.hasGlobalWarehouseAccess || warehouses.length > 1
+                ...(user?.hasGlobalWarehouseAccess || (Array.isArray(warehouses) && warehouses.length > 1)
                   ? [{ value: '', label: 'All Warehouses' }]
                   : []),
-                ...warehouses.map((w) => ({ value: w.id, label: `${w.code} — ${w.name}` })),
+                ...(Array.isArray(warehouses) ? warehouses : []).map((w) => ({ value: w.id, label: `${w.code} — ${w.name}` })),
               ]}
             />
             <Select

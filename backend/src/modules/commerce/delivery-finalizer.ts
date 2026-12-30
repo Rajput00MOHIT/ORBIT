@@ -164,8 +164,44 @@ export async function finalizeOrderDelivery(
       ? Math.max(0, Math.min(ln.qty_ordered, Number(ln.qty_packed ?? ln.qty_picked ?? 0)))
       : 0;
 
-    // Always release remaining reservation hold (qty_ordered); deduct on-hand ONLY by fulfilledQty
-    if (ln.location_id) {
+    // P05: Prefer exact split-bin allocation rows so multi-bin lines release & deduct EVERY balance accurately
+    const allocRes = await tx.query<{
+      id: string;
+      balance_id: string;
+      location_id: string;
+      batch_number: string | null;
+      reserved_qty: number;
+    }>(
+      `SELECT id, balance_id, location_id, batch_number, reserved_qty
+       FROM store_order_line_allocations
+       WHERE order_line_id = $1 AND released_at IS NULL
+       ORDER BY expiry_date ASC NULLS LAST, created_at ASC
+       FOR UPDATE`,
+      [ln.id],
+    );
+
+    if (allocRes.rows.length > 0) {
+      let remainingFulfill = fulfilledQty;
+      for (const alloc of allocRes.rows) {
+        const take = Math.min(remainingFulfill, Number(alloc.reserved_qty));
+        await tx.query(
+          `UPDATE inventory_balances
+           SET reserved_qty_base = GREATEST(0, reserved_qty_base - $2),
+               on_hand_qty_base = GREATEST(0, on_hand_qty_base - $3),
+               updated_at = NOW()
+           WHERE id = $1`,
+          [alloc.balance_id, Number(alloc.reserved_qty), take],
+        );
+        await tx.query(
+          `UPDATE store_order_line_allocations
+           SET fulfilled_qty = $2, released_at = NOW(), updated_at = NOW()
+           WHERE id = $1`,
+          [alloc.id, take],
+        );
+        remainingFulfill -= take;
+      }
+    } else if (ln.location_id) {
+      // Legacy fallback for orders created prior to migration 0089
       await tx.query(
         `UPDATE inventory_balances
          SET reserved_qty_base = GREATEST(0, reserved_qty_base - $4),

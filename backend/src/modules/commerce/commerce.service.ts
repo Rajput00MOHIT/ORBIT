@@ -753,6 +753,26 @@ export class CommerceService {
           ],
         );
 
+        // P05: Persist exact split-bin/lot allocation row so release & deduction match every reserved balance
+        await tx.query(
+          `INSERT INTO store_order_line_allocations (
+             id, order_id, order_line_id, warehouse_id, balance_id, product_id,
+             location_id, batch_number, expiry_date, reserved_qty
+           ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9::date,$10)`,
+          [
+            randomUUID(),
+            orderId,
+            line.lineId,
+            warehouseId,
+            bal.id,
+            line.productId,
+            bal.location_id,
+            bal.batch_number,
+            expStr,
+            take,
+          ],
+        );
+
         if (!firstLocId) {
           firstLocId = bal.location_id;
           firstLocCode = bal.location_code;

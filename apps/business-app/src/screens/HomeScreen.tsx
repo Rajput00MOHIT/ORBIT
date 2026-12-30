@@ -4,11 +4,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { businessApi } from '../api';
 import { colors, radius, sharedStyles } from '../theme';
 
-interface ProfileData {
-  displayName?: string;
-  legalName?: string;
-  code?: string;
-  status?: string;
+interface SellerProfileResponse {
+  seller: {
+    id: string;
+    code: string;
+    legalName: string;
+    displayName: string;
+    status: string;
+    onboardingStatus: string;
+  };
+  allocatedStores: Array<{ id: string; code: string; name: string; city: string; slaMinutes: number }>;
+  categories: Array<{ id: string; name: string }>;
 }
 
 interface SalesResponse {
@@ -27,7 +33,7 @@ export function HomeScreen({
   token: string;
   onNavigate: (tab: 'products' | 'stock' | 'orders' | 'more') => void;
 }) {
-  const [profile, setProfile] = useState<ProfileData | null>(null);
+  const [profile, setProfile] = useState<SellerProfileResponse['seller'] | null>(null);
   const [sales, setSales] = useState<SalesResponse | null>(null);
   const [expiryCount, setExpiryCount] = useState<number | null>(null);
   const [orderCount, setOrderCount] = useState<number | null>(null);
@@ -39,12 +45,13 @@ export function HomeScreen({
     setError(null);
     try {
       const [prof, sl, exp, ord] = await Promise.all([
-        businessApi<ProfileData>('/api/v1/seller/profile', { token }),
+        businessApi<SellerProfileResponse>('/api/v1/seller/profile', { token }),
         businessApi<SalesResponse>('/api/v1/seller/sales', { token }),
         businessApi<unknown[]>('/api/v1/seller/inventory/expiry', { token }),
         businessApi<SalesResponse>('/api/v1/seller/orders', { token }),
       ]);
-      setProfile(prof);
+      // P02: Consume nested seller object verbatim — never fabricate 'active' or fallback merchant identity
+      setProfile(prof.seller);
       setSales(sl);
       setExpiryCount(Array.isArray(exp) ? exp.length : 0);
       const uniqueOrders = new Set((ord.lines ?? []).map((l) => l.orderNumber));
@@ -71,9 +78,9 @@ export function HomeScreen({
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={colors.primary} />}
     >
       <View style={s.hero}>
-        <Text style={s.heroLabel}>{profile?.code ?? 'MERCHANT'}</Text>
-        <Text style={s.heroTitle}>{profile?.displayName ?? profile?.legalName ?? 'ORBIT Merchant'}</Text>
-        <Text style={s.heroSub}>Status: {profile?.status ?? 'active'}</Text>
+        <Text style={s.heroLabel}>{profile?.code ?? 'UNAVAILABLE'}</Text>
+        <Text style={s.heroTitle}>{profile?.displayName ?? profile?.legalName ?? 'Profile unavailable'}</Text>
+        <Text style={s.heroSub}>Status: {profile?.status ?? 'unavailable'}</Text>
       </View>
 
       {error ? (

@@ -99,14 +99,14 @@ const StatementDetailPage = lazy(() => import('../features/billing/StatementDeta
 const ReportsWorkspacePage = lazy(() => import('../features/reports/ReportsWorkspacePage.js').then((m) => ({ default: m.ReportsWorkspacePage })));
 const IntegrationsWorkspacePage = lazy(() => import('../features/integrations/IntegrationsWorkspacePage.js').then((m) => ({ default: m.IntegrationsWorkspacePage })));
 const ClientPortalPage = lazy(() => import('../features/portal/ClientPortalPage.js').then((m) => ({ default: m.ClientPortalPage })));
-const AdminDashboardPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminDashboardPage })));
-const AdminMdasPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminMdasPage })));
-const AdminSellersPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminSellersPage })));
-const AdminBuyersPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminBuyersPage })));
-const AdminStoresPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminStoresPage })));
-const AdminSettingsPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminSettingsPage })));
-const AdminReportsPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminReportsPage })));
-const AdminAuditLogsPage = lazy(() => import('../features/admin/AdminPages.js').then((m) => ({ default: m.AdminAuditLogsPage })));
+const AdminDashboardPage = lazy(() => import('../features/admin/AdminDashboardPage.js').then((m) => ({ default: m.AdminDashboardPage })));
+const AdminMdasPage = lazy(() => import('../features/admin/AdminMdasPage.js').then((m) => ({ default: m.AdminMdasPage })));
+const AdminSellersPage = lazy(() => import('../features/admin/AdminSellersPage.js').then((m) => ({ default: m.AdminSellersPage })));
+const AdminBuyersPage = lazy(() => import('../features/admin/AdminBuyersPage.js').then((m) => ({ default: m.AdminBuyersPage })));
+const AdminStoresPage = lazy(() => import('../features/admin/AdminStoresPage.js').then((m) => ({ default: m.AdminStoresPage })));
+const AdminSettingsPage = lazy(() => import('../features/admin/AdminSettingsPage.js').then((m) => ({ default: m.AdminSettingsPage })));
+const AdminReportsPage = lazy(() => import('../features/admin/AdminReportsPage.js').then((m) => ({ default: m.AdminReportsPage })));
+const AdminAuditLogsPage = lazy(() => import('../features/admin/AdminAuditLogsPage.js').then((m) => ({ default: m.AdminAuditLogsPage })));
 const MasterDataStoresPage = lazy(() => import('../features/masterData/MasterDataPages.js').then((m) => ({ default: m.MasterDataStoresPage })));
 const MasterDataCategoriesPage = lazy(() => import('../features/masterData/MasterDataPages.js').then((m) => ({ default: m.MasterDataCategoriesPage })));
 const MasterDataTypesPage = lazy(() => import('../features/masterData/MasterDataPages.js').then((m) => ({ default: m.MasterDataTypesPage })));
@@ -120,10 +120,10 @@ const SellerCatalogPage = lazy(() => import('../features/seller/SellerPages.js')
 const SellerAsnPage = lazy(() => import('../features/seller/SellerPages.js').then((m) => ({ default: m.SellerAsnPage })));
 const SellerFinanceSalesPage = lazy(() => import('../features/seller/SellerPages.js').then((m) => ({ default: m.SellerFinanceSalesPage })));
 const SellerTeamProfilePage = lazy(() => import('../features/seller/SellerPages.js').then((m) => ({ default: m.SellerTeamProfilePage })));
-const StoreOrderBoardPage = lazy(() => import('../features/store/StorePages.js').then((m) => ({ default: m.StoreOrderBoardPage })));
-const StoreReceivingPage = lazy(() => import('../features/store/StorePages.js').then((m) => ({ default: m.StoreReceivingPage })));
-const StorePutawayPage = lazy(() => import('../features/store/StorePages.js').then((m) => ({ default: m.StorePutawayPage })));
-const StoreOperationsControlPage = lazy(() => import('../features/store/StorePages.js').then((m) => ({ default: m.StoreOperationsControlPage })));
+const StoreOrderBoardPage = lazy(() => import('../features/store/StoreOrderBoardPage.js').then((m) => ({ default: m.StoreOrderBoardPage })));
+const StoreReceivingPage = lazy(() => import('../features/store/StoreReceivingPage.js').then((m) => ({ default: m.StoreReceivingPage })));
+const StorePutawayPage = lazy(() => import('../features/store/StorePutawayPage.js').then((m) => ({ default: m.StorePutawayPage })));
+const StoreOperationsControlPage = lazy(() => import('../features/store/StoreOperationsControlPage.js').then((m) => ({ default: m.StoreOperationsControlPage })));
 
 const WH14_ROUTE_ROLES = [...new Set([...WH14_OP_READ_ROLES, ...WH14_FIN_READ_ROLES])];
 

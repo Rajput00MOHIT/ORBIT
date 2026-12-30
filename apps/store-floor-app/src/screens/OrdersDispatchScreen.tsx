@@ -1,3 +1,5 @@
+import { ManualCountModal } from '../components/ManualCountModal';
+import { styles } from './OrdersDispatch.styles';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -5,7 +7,6 @@ import {
   Modal,
   RefreshControl,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
@@ -15,7 +16,7 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { storeApi } from '../api';
 import { ScannerModal } from '../components/ScannerModal';
-import { colors, radius, sharedStyles } from '../theme';
+import { colors, sharedStyles } from '../theme';
 import type { OrderCard, PickLine, RiderRow } from '../types';
 
 interface OrdersDispatchScreenProps {
@@ -69,8 +70,6 @@ export function OrdersDispatchScreen({ token }: OrdersDispatchScreenProps) {
   const [assignOrder, setAssignOrder] = useState<OrderCard | null>(null);
   const [subLine, setSubLine] = useState<PickLine | null>(null);
   const [manualLine, setManualLine] = useState<PickLine | null>(null);
-  const [manualQty, setManualQty] = useState('');
-  const [manualReason, setManualReason] = useState('');
   const [subAlts, setSubAlts] = useState<Array<{ productId: string; skuCode: string; productName: string; sellingPrice: number; priceDiff: number; availableQty: number }>>([]);
   const [loadingAlts, setLoadingAlts] = useState(false);
   const [newOrderAlert, setNewOrderAlert] = useState<number>(0);
@@ -455,8 +454,6 @@ export function OrdersDispatchScreen({ token }: OrdersDispatchScreenProps) {
                     disabled={busyId === l.id}
                     onPress={() => {
                       setManualLine(l);
-                      setManualQty(String(l.qtyOrdered));
-                      setManualReason('');
                     }}
                   >
                     <Text style={sharedStyles.btnSecondaryText}>Manual</Text>
@@ -551,64 +548,16 @@ export function OrdersDispatchScreen({ token }: OrdersDispatchScreenProps) {
           onClose={() => setScanTarget(null)}
         />
 
-        <Modal visible={manualLine !== null} transparent animationType="slide" onRequestClose={() => setManualLine(null)}>
-          <View style={styles.modalBackdrop}>
-            <View style={styles.modalSheet}>
-              <View style={styles.rowBetween}>
-                <Text style={sharedStyles.sectionTitle}>Manual Count Verification</Text>
-                <TouchableOpacity onPress={() => setManualLine(null)}>
-                  <Ionicons name="close" size={22} color={colors.text} />
-                </TouchableOpacity>
-              </View>
-              {manualLine ? (
-                <>
-                  <Text style={[sharedStyles.muted, { marginBottom: 8 }]}>
-                    {manualLine.productName} ({manualLine.skuCode}) • Ordered: {manualLine.qtyOrdered} • Bin: {manualLine.locationCode ?? '-'}
-                  </Text>
-                  <TextInput
-                    style={sharedStyles.input}
-                    value={manualQty}
-                    onChangeText={setManualQty}
-                    keyboardType="number-pad"
-                    placeholder={`Actual qty found (1-${manualLine.qtyOrdered})`}
-                    placeholderTextColor={colors.textSubtle}
-                  />
-                  <TextInput
-                    style={sharedStyles.input}
-                    value={manualReason}
-                    onChangeText={setManualReason}
-                    placeholder="Reason (e.g. barcode damaged / short pick) *"
-                    placeholderTextColor={colors.textSubtle}
-                  />
-                  <View style={styles.lineActions}>
-                    <TouchableOpacity style={[sharedStyles.btnSecondary, { flex: 1 }]} onPress={() => setManualLine(null)}>
-                      <Text style={sharedStyles.btnSecondaryText}>Cancel</Text>
-                    </TouchableOpacity>
-                    <TouchableOpacity
-                      style={[sharedStyles.btnPrimary, { flex: 1 }]}
-                      onPress={() => {
-                        const q = Number(manualQty.trim());
-                        if (Number.isNaN(q) || q < 1 || q > manualLine.qtyOrdered) {
-                          setError(`Enter a valid quantity between 1 and ${manualLine.qtyOrdered}.`);
-                          return;
-                        }
-                        if (manualReason.trim().length < 3) {
-                          setError('Enter a manual verification reason (min 3 characters).');
-                          return;
-                        }
-                        const target = manualLine;
-                        setManualLine(null);
-                        void scanPickLine(target, 'manual', { qtyPicked: q, manualReason: manualReason.trim() });
-                      }}
-                    >
-                      <Text style={sharedStyles.btnPrimaryText}>Confirm Count</Text>
-                    </TouchableOpacity>
-                  </View>
-                </>
-              ) : null}
-            </View>
-          </View>
-        </Modal>
+        {manualLine && (
+          <ManualCountModal
+            manualLine={manualLine}
+            onClose={() => setManualLine(null)}
+            onConfirm={(qtyPicked, manualReason) => {
+              setManualLine(null);
+              void scanPickLine(manualLine, 'manual', { qtyPicked, manualReason });
+            }}
+          />
+        )}
 
         <Modal visible={subLine !== null} transparent animationType="slide" onRequestClose={() => setSubLine(null)}>
           <View style={styles.modalBackdrop}>
@@ -914,78 +863,3 @@ export function OrdersDispatchScreen({ token }: OrdersDispatchScreenProps) {
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.bg },
-  content: { padding: 14, paddingBottom: 28 },
-  subTabBar: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-    paddingHorizontal: 8,
-    paddingVertical: 8,
-    gap: 6,
-  },
-  subTab: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    backgroundColor: colors.surfaceAlt,
-  },
-  subTabActive: {
-    backgroundColor: colors.primarySoft,
-    borderWidth: 1,
-    borderColor: colors.primaryBorder,
-  },
-  subTabText: { fontSize: 11, fontWeight: '700', color: colors.textMuted },
-  subTabTextActive: { color: colors.primary },
-  pollRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 10 },
-  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.success },
-  newAlertBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    backgroundColor: colors.warningSoft,
-    borderColor: colors.warningBorder,
-    borderWidth: 1,
-    borderRadius: radius.md,
-    padding: 10,
-    marginBottom: 10,
-  },
-  newAlertText: { fontSize: 13, fontWeight: '700', color: colors.warning, flex: 1 },
-  headerRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 },
-  scanRow: { flexDirection: 'row', gap: 8 },
-  scanInputs: { flexDirection: 'row', gap: 8, marginBottom: 6 },
-  rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  zoneRow: { flexDirection: 'row', gap: 6, marginTop: 8, flexWrap: 'wrap' },
-  lineActions: { flexDirection: 'row', gap: 8, marginTop: 10 },
-  pickedCard: { borderColor: colors.successBorder, backgroundColor: colors.successSoft },
-  unavailCard: { borderColor: colors.dangerBorder, backgroundColor: colors.dangerSoft },
-  slaOk: { backgroundColor: colors.successSoft, borderColor: colors.successBorder },
-  slaAmber: { backgroundColor: colors.warningSoft, borderColor: colors.warningBorder },
-  slaRed: { backgroundColor: colors.dangerSoft, borderColor: colors.dangerBorder },
-  label: { fontSize: 11, fontWeight: '600', color: colors.textMuted, marginBottom: 4 },
-  auditRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 10,
-    borderRadius: radius.md,
-    backgroundColor: colors.surfaceAlt,
-    borderWidth: 1,
-    borderColor: colors.border,
-    marginBottom: 10,
-  },
-  auditText: { fontSize: 12, fontWeight: '600', color: colors.textSecondary, flex: 1 },
-  modalBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
-  modalSheet: {
-    backgroundColor: colors.surface,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 18,
-    paddingBottom: 30,
-  },
-});

@@ -17,10 +17,6 @@ export function setCsrfToken(token: string | null): void {
   inMemoryCsrfToken = token;
 }
 
-export function getCsrfToken(): string | null {
-  return inMemoryCsrfToken;
-}
-
 export function setUnauthorizedHandler(handler: (() => void) | null): void {
   onUnauthorizedCallback = handler;
 }

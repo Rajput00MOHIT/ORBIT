@@ -114,22 +114,22 @@ export class PaymentsService {
         );
 
         if (!reserved) {
-          // AC-4.03: Out of stock under concurrent checkout -> mark failed & auto-refund
+          // P11: Out of stock under concurrent checkout -> record durable pending refund obligation (NEVER mark refunded without provider confirmation)
           await tx.query(
-            `UPDATE payments SET status = 'refunded', gateway_payment_id = COALESCE($2, gateway_payment_id), updated_at = NOW() WHERE id = $1`,
+            `UPDATE payments SET status = 'refund_pending', gateway_payment_id = COALESCE($2, gateway_payment_id), updated_at = NOW() WHERE id = $1`,
             [payment.id, params.gatewayPaymentId ?? null],
           );
           await tx.query(
-            `UPDATE store_orders SET status = 'payment_failed', payment_status = 'refunded', cancel_reason = 'Item went out of stock during payment', updated_at = NOW() WHERE id = $1`,
+            `UPDATE store_orders SET status = 'payment_failed', payment_status = 'refund_pending', cancel_reason = 'Item went out of stock during payment — refund awaiting provider confirmation', updated_at = NOW() WHERE id = $1`,
             [order.id],
           );
           await tx.query(
             `INSERT INTO refunds (id, payment_id, order_id, buyer_id, amount_inr, reason, mode, status)
-             VALUES ($1,$2,$3,$4,$5,'Out of stock during concurrent checkout','source','processed')`,
+             VALUES ($1,$2,$3,$4,$5,'Out of stock during concurrent checkout','source','pending')`,
             [randomUUID(), payment.id, order.id, payment.buyer_id, Number(payment.amount_inr)],
           );
           buyerOrderBus.emit(`order:${order.id}`, { type: 'order.status', orderId: order.id, status: 'payment_failed' });
-          return { status: 'payment_failed_stock_refunded', orderId: order.id };
+          return { status: 'payment_failed_refund_pending', orderId: order.id };
         }
 
         await tx.query(

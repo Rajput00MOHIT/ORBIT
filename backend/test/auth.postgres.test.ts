@@ -36,7 +36,7 @@ describe.skipIf(!LIVE_DB_URL)('Live PostgreSQL Auth & Session Integration', () =
     });
     expect(loginRes.statusCode).toBe(200);
     const body = loginRes.json();
-    expect(body.data.user.roles).toContain('receiving_operator');
+    expect(body.data.user.roles).toContain('store_receiver');
     expect(body.data.user.warehouseIds.length).toBeGreaterThanOrEqual(1);
 
     const setCookie = loginRes.headers['set-cookie'] as string;

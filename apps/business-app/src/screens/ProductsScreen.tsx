@@ -51,12 +51,13 @@ export function ProductsScreen({ token }: { token: string }) {
     setRefreshing(true);
     setError(null);
     try {
-      const [data, cats] = await Promise.all([
+      // P02: Load seller-scoped categories directly from /api/v1/seller/profile (never admin route or silent [])
+      const [data, prof] = await Promise.all([
         businessApi<SellerProduct[]>('/api/v1/seller/products', { token }),
-        businessApi<CategoryOption[]>('/api/v1/categories', { token }).catch(() => []),
+        businessApi<{ categories: CategoryOption[] }>('/api/v1/seller/profile', { token }),
       ]);
       setItems(Array.isArray(data) ? data : []);
-      if (Array.isArray(cats)) setCategories(cats);
+      setCategories(Array.isArray(prof.categories) ? prof.categories : []);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load products.');
     } finally {

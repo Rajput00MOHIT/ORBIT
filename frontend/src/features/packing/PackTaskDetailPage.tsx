@@ -766,7 +766,7 @@ export function PackTaskDetailPage() {
           )}
         </section>
 
-        {cartonRec && cartonRec.recommendedBoxes.length > 0 ? (
+        {cartonRec?.recommendedBoxes && cartonRec.recommendedBoxes.length > 0 ? (
           <section className="rounded-lg border border-blue-200 bg-blue-50/40 p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>

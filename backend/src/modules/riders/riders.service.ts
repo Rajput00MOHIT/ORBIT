@@ -170,8 +170,32 @@ export class RidersService {
       if (bagNumber < 1 || bagNumber > Math.max(1, o.bag_count)) {
         throw new AppError({ statusCode: 400, code: 'VALIDATION_ERROR', message: `Invalid bag number ${bagNumber}.` });
       }
+      // R1: Deduplicate distinct bag scans so scanning Bag #1 twice never completes a 2-bag handover
+      const bagNote = `Bag #${bagNumber} verified at rider handover`;
+      const dupBag = await tx.query<{ id: string }>(
+        `SELECT id FROM order_status_events
+         WHERE order_id = $1 AND note = $2
+         LIMIT 1`,
+        [orderId, bagNote],
+      );
+      if (dupBag.rows[0]) {
+        return {
+          orderId,
+          bagsScanned: o.bags_scanned,
+          bagCount: Math.max(1, o.bag_count),
+          duplicateBagIgnored: true,
+          status: o.bags_scanned >= Math.max(1, o.bag_count) ? 'out_for_delivery' : 'ready_for_dispatch',
+        };
+      }
+
       const nextScanned = Math.min(Math.max(1, o.bag_count), o.bags_scanned + 1);
       const allScanned = nextScanned >= Math.max(1, o.bag_count);
+
+      await tx.query(
+        `INSERT INTO order_status_events (id, order_id, from_status, to_status, actor_type, actor_id, note)
+         VALUES ($1,$2,'ready_for_dispatch',$3,'rider',$4,$5)`,
+        [randomUUID(), orderId, allScanned ? 'out_for_delivery' : 'ready_for_dispatch', riderId, bagNote],
+      );
 
       await tx.query(
         `UPDATE store_orders
@@ -221,17 +245,29 @@ export class RidersService {
         id: string;
         warehouse_id: string;
         assigned_rider_id: string | null;
+        status: string;
         delivery_otp_hash: string | null;
         payment_mode: string;
         total_inr: string;
+        cod_collected_inr: string | null;
       }>(
-        `SELECT id, warehouse_id, assigned_rider_id, delivery_otp_hash, payment_mode, total_inr::text
+        `SELECT id, warehouse_id, assigned_rider_id, status, delivery_otp_hash, payment_mode, total_inr::text, cod_collected_inr::text
          FROM store_orders WHERE id = $1 FOR UPDATE`,
         [orderId],
       );
       const o = oRes.rows[0];
       if (!o || o.assigned_rider_id !== riderId) {
         throw new AppError({ statusCode: 404, code: 'NOT_FOUND', message: 'Assigned order not found.' });
+      }
+
+      // R2: Idempotent guard — prevent double-completion from double-counting rider COD cash
+      if (o.status === 'delivered') {
+        return {
+          orderId,
+          status: 'delivered',
+          codCollectedInr: Number(o.cod_collected_inr ?? 0),
+          alreadyDelivered: true,
+        };
       }
 
       if (!input.proofFileId) {
@@ -249,15 +285,27 @@ export class RidersService {
         }
       }
 
+      // R2: Prepaid must always record ₹0 COD; COD shortfall stays unresolved ('partially_collected')
+      const expectedTotal = Math.round(Number(o.total_inr) * 100) / 100;
+      const actualCod = o.payment_mode === 'cod' ? Math.max(0, Math.round(Number(input.codCollectedInr) * 100) / 100) : 0;
+      const shortfallInr =
+        o.payment_mode === 'cod' ? Math.max(0, Math.round((expectedTotal - actualCod) * 100) / 100) : 0;
+      const nextPaymentStatus =
+        o.payment_mode !== 'cod'
+          ? null
+          : shortfallInr > 0
+            ? 'partially_collected'
+            : 'collected';
+
       await tx.query(
         `UPDATE store_orders
          SET status = 'delivered',
              delivered_at = NOW(),
              cod_collected_inr = $2,
-             payment_status = CASE WHEN payment_mode = 'cod' THEN 'collected' ELSE payment_status END,
+             payment_status = COALESCE($3, payment_status),
              updated_at = NOW()
          WHERE id = $1`,
-        [orderId, input.codCollectedInr],
+        [orderId, actualCod, nextPaymentStatus],
       );
 
       await tx.query(
@@ -265,7 +313,7 @@ export class RidersService {
          SET delivered_at = NOW(), proof_file_id = COALESCE($2, proof_file_id),
              cod_collected_inr = $3, status = 'delivered'
          WHERE order_id = $1`,
-        [orderId, input.proofFileId ?? null, input.codCollectedInr],
+        [orderId, input.proofFileId ?? null, actualCod],
       );
 
       await tx.query(
@@ -275,18 +323,31 @@ export class RidersService {
              shift_status = CASE WHEN active_orders_count <= 1 THEN 'available' ELSE 'on_delivery' END,
              updated_at = NOW()
          WHERE id = $1`,
-        [riderId, input.codCollectedInr],
+        [riderId, actualCod],
       );
 
       await tx.query(
         `INSERT INTO order_status_events (id, order_id, from_status, to_status, actor_type, actor_id, note)
-         VALUES ($1,$2,'out_for_delivery','delivered','rider',$3,'Delivered with OTP/proof')`,
-        [randomUUID(), orderId, riderId],
+         VALUES ($1,$2,'out_for_delivery','delivered','rider',$3,$4)`,
+        [
+          randomUUID(),
+          orderId,
+          riderId,
+          shortfallInr > 0
+            ? `Delivered with COD shortfall: collected ₹${actualCod}, due ₹${expectedTotal}, variance ₹${shortfallInr}`
+            : 'Delivered with OTP/proof',
+        ],
       );
 
       storeOrderBus.emit(`store:${o.warehouse_id}`, { type: 'order.delivered', orderId });
       buyerOrderBus.emit(`order:${orderId}`, { type: 'order.status', orderId, status: 'delivered' });
-      return { orderId, status: 'delivered', codCollectedInr: input.codCollectedInr };
+      return {
+        orderId,
+        status: 'delivered',
+        codCollectedInr: actualCod,
+        shortfallInr,
+        ...(nextPaymentStatus ? { paymentStatus: nextPaymentStatus } : {}),
+      };
     });
   }
 

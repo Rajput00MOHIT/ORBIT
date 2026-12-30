@@ -90,6 +90,44 @@ export function DeliveriesScreen({
     }
   };
 
+  const submitDelivery = async (d: DeliveryOrder, codCollected: number) => {
+    const otp = (otpMap[d.id] ?? '').trim();
+    const proofFileId = proofMap[d.id];
+    setBusyId(`deliver-${d.id}`);
+    setLocalError(null);
+    try {
+      const res = await riderApi<{ shortfallInr?: number; alreadyDelivered?: boolean }>(
+        `/api/v1/rider/deliveries/${d.id}/deliver`,
+        {
+          method: 'POST',
+          token,
+          body: {
+            ...(otp.length >= 4 ? { otp } : {}),
+            ...(proofFileId ? { proofFileId } : {}),
+            codCollectedInr: codCollected,
+          },
+        },
+      );
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      if (res.shortfallInr && res.shortfallInr > 0) {
+        Alert.alert(
+          'Delivered — COD Shortfall Recorded',
+          `Order ${d.orderNumber} marked delivered with ₹${res.shortfallInr} pending for cashier review.`,
+        );
+      } else {
+        Alert.alert('Delivered!', `Order ${d.orderNumber} confirmed by server.`);
+      }
+      onRefresh();
+    } catch (e) {
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      const msg = e instanceof Error ? e.message : 'Could not complete delivery.';
+      // R3: Explicitly tell rider to refresh status on uncertain network failure before retrying
+      setLocalError(`${msg} (Pull to refresh to confirm server status before retrying.)`);
+    } finally {
+      setBusyId(null);
+    }
+  };
+
   const handleDeliver = async (d: DeliveryOrder) => {
     const otp = (otpMap[d.id] ?? '').trim();
     const proofFileId = proofMap[d.id];
@@ -97,28 +135,24 @@ export function DeliveriesScreen({
       setLocalError('Enter the 4-digit buyer delivery OTP or capture a doorstep proof photo.');
       return;
     }
-    setBusyId(`deliver-${d.id}`);
-    setLocalError(null);
-    try {
-      const codCollected = d.paymentMode === 'cod' ? Number(codMap[d.id] ?? d.codAmountInr) : 0;
-      await riderApi(`/api/v1/rider/deliveries/${d.id}/deliver`, {
-        method: 'POST',
-        token,
-        body: {
-          ...(otp.length >= 4 ? { otp } : {}),
-          ...(proofFileId ? { proofFileId } : {}),
-          codCollectedInr: codCollected,
-        },
-      });
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert('Delivered!', `Order ${d.orderNumber} completed successfully.`);
-      onRefresh();
-    } catch (e) {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      setLocalError(e instanceof Error ? e.message : 'Could not complete delivery.');
-    } finally {
-      setBusyId(null);
+    const codCollected = d.paymentMode === 'cod' ? Number(codMap[d.id] ?? d.codAmountInr) : 0;
+    if (d.paymentMode === 'cod' && (Number.isNaN(codCollected) || codCollected < 0)) {
+      setLocalError('Enter a valid cash amount collected from the buyer.');
+      return;
     }
+    if (d.paymentMode === 'cod' && codCollected < d.codAmountInr) {
+      const shortfall = Math.round((d.codAmountInr - codCollected) * 100) / 100;
+      Alert.alert(
+        'Confirm COD Shortfall',
+        `Expected ₹${d.codAmountInr}, entered ₹${codCollected}. Record ₹${shortfall} shortfall for supervisor review?`,
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Confirm & Deliver', onPress: () => void submitDelivery(d, codCollected) },
+        ],
+      );
+      return;
+    }
+    await submitDelivery(d, codCollected);
   };
 
   const handleFail = async (d: DeliveryOrder, reason: string) => {

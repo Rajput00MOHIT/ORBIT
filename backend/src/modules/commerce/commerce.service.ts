@@ -1341,12 +1341,13 @@ export class CommerceService {
       );
 
       if (o.payment_mode === 'prepaid' && o.payment_status === 'paid') {
+        // P11: Record honest pending refund obligation until payment provider confirms refund
         await tx.query(
           `INSERT INTO refunds (id, order_id, buyer_id, amount_inr, reason, mode, status)
-           VALUES ($1,$2,$3,$4,$5,'source','processed')`,
+           VALUES ($1,$2,$3,$4,$5,'source','pending')`,
           [randomUUID(), orderId, buyerId, Number(o.total_inr), reason],
         );
-        await tx.query(`UPDATE store_orders SET payment_status = 'refunded' WHERE id = $1`, [orderId]);
+        await tx.query(`UPDATE store_orders SET payment_status = 'refund_pending' WHERE id = $1`, [orderId]);
       }
 
       storeOrderBus.emit(`store:${o.warehouse_id}`, { type: 'order.cancelled', orderId });

@@ -45,6 +45,7 @@ export function StoreOperationsControlPage() {
   const [riderName, setRiderName] = useState('');
   const [riderPhone, setRiderPhone] = useState('');
   const [staffName, setStaffName] = useState('');
+  const [cashInputs, setCashInputs] = useState<Record<string, string>>({});
   const [staffEmail, setStaffEmail] = useState('');
   const [staffPin, setStaffPin] = useState('1234');
   const [staffRole, setStaffRole] = useState<'store_receiver' | 'store_picker_packer'>(
@@ -209,27 +210,58 @@ export function StoreOperationsControlPage() {
                     },
                     {
                       key: 'rec',
-                      header: 'Reconcile Cash',
+                      header: 'Reconcile Cash (Counted)',
                       render: (r) =>
                         storeId && r.codCollectedInr > 0 ? (
-                          <Button
-                            size="sm"
-                            variant="secondary"
-                            onClick={async () => {
-                              await reconcileStoreCod({
-                                warehouseId: storeId,
-                                riderId: r.id,
-                                collectedInr: r.codCollectedInr,
-                              });
-                              pushToast({
-                                tone: 'success',
-                                title: `COD reconciled for ${r.fullName}`,
-                              });
-                              await load();
-                            }}
-                          >
-                            Settle ₹{r.codCollectedInr}
-                          </Button>
+                          <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                            <Input
+                              placeholder={`Counted (₹${r.codCollectedInr})`}
+                              value={cashInputs[r.id] ?? ''}
+                              onChange={(e) => setCashInputs((prev) => ({ ...prev, [r.id]: e.target.value }))}
+                              style={{ width: 110 }}
+                            />
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={async () => {
+                                const raw = (cashInputs[r.id] ?? '').trim();
+                                if (!raw) {
+                                  pushToast({ tone: 'warning', title: 'Enter actual physical cash counted first.' });
+                                  return;
+                                }
+                                const counted = Number(raw);
+                                if (Number.isNaN(counted) || counted < 0 || counted > r.codCollectedInr) {
+                                  pushToast({
+                                    tone: 'danger',
+                                    title: `Counted cash must be between ₹0 and ₹${r.codCollectedInr}.`,
+                                  });
+                                  return;
+                                }
+                                const variance = Math.round((r.codCollectedInr - counted) * 100) / 100;
+                                await reconcileStoreCod({
+                                  warehouseId: storeId,
+                                  riderId: r.id,
+                                  collectedInr: counted,
+                                  notes: variance > 0 ? `Physical deposit variance: ₹${variance}` : 'Full cash verified',
+                                });
+                                setCashInputs((prev) => {
+                                  const next = { ...prev };
+                                  delete next[r.id];
+                                  return next;
+                                });
+                                pushToast({
+                                  tone: variance > 0 ? 'warning' : 'success',
+                                  title:
+                                    variance > 0
+                                      ? `COD settled with ₹${variance} variance logged for review`
+                                      : `COD fully verified for ${r.fullName}`,
+                                });
+                                await load();
+                              }}
+                            >
+                              Settle
+                            </Button>
+                          </div>
                         ) : (
                           'Cleared'
                         ),

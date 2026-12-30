@@ -861,9 +861,10 @@ function BuyerAppShell() {
             }
           }
 
+          const detail = await apiRequest<BuyerOrderDetail>(`/buyer/orders/${res.orderId}`, { token });
+          // Clear durable attempt ONLY after order detail is successfully retrieved
           checkoutAttemptRef.current = null;
           await localStore.clearCheckoutAttempt(attemptScope);
-          const detail = await apiRequest<BuyerOrderDetail>(`/buyer/orders/${res.orderId}`, { token });
           setLocalItems([]);
           setCouponCode('');
           setCart(EMPTY_CART);

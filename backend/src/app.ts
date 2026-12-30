@@ -11,6 +11,7 @@ import { ZodError } from 'zod';
 import { loadConfig, type AppConfig } from './config/env.js';
 import { type DbPool } from './db/connection.js';
 import { createDbRouter } from './db/router.js';
+import { createDataPlatformHub } from './platform/data-platform.js';
 import { createSessionMiddleware, type TestPrincipalResolver } from './middleware/auth.js';
 import { registerAuthRoutes } from './modules/auth/auth.routes.js';
 import { registerUserRoutes } from './modules/users/users.routes.js';
@@ -86,6 +87,7 @@ export async function buildApp(
     isBuildOptions && (options as BuildAppOptions).pool !== undefined
       ? createDbRouter(config, (options as BuildAppOptions).pool!)
       : createDbRouter(config);
+  const dataPlatform = createDataPlatformHub(config);
   const pool = db.tx;
   const testPrincipalResolver = isBuildOptions
     ? (options as BuildAppOptions).testPrincipalResolver
@@ -244,7 +246,7 @@ export async function buildApp(
     );
   });
 
-  registerHealthRoutes(app, config, pool, db);
+  registerHealthRoutes(app, config, pool, db, dataPlatform);
   registerAuthRoutes(app, config, db.auth);
   registerAdminRoutes(app, config, pool);
   registerMasterDataRoutes(app, config, pool);

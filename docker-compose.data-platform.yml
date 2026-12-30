@@ -1,0 +1,104 @@
+# ORBIT 7-Tier Polyglot Data Platform (Local Development Stack)
+# Start with: docker compose -f docker-compose.data-platform.yml up -d
+services:
+  # Tier 1: PostgreSQL — Primary ACID Transactional DB (orders, payments, inventory, staff)
+  postgres:
+    image: postgres:16-alpine
+    container_name: orbit-postgres
+    environment:
+      POSTGRES_DB: warehouse_ops
+      POSTGRES_USER: orbit_user
+      POSTGRES_PASSWORD: orbit_dev_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - orbit_pg_data:/var/lib/postgresql/data
+
+  # Tier 2: Redis — Hot cache, rate limits, sessions, short-lived locks
+  redis:
+    image: redis:7-alpine
+    container_name: orbit-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - orbit_redis_data:/data
+
+  # Tier 3: MongoDB — Flexible product catalog attributes & specs
+  mongodb:
+    image: mongo:7
+    container_name: orbit-mongodb
+    ports:
+      - "27017:27017"
+    volumes:
+      - orbit_mongo_data:/data/db
+
+  # Tier 4: OpenSearch — Typo-tolerant product search, autocomplete & facets
+  opensearch:
+    image: opensearchproject/opensearch:2.17.1
+    container_name: orbit-opensearch
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+    ports:
+      - "9200:9200"
+    volumes:
+      - orbit_opensearch_data:/usr/share/opensearch/data
+
+  # Tier 5: Redpanda (Kafka-compatible API + HTTP REST Proxy on :8082)
+  kafka:
+    image: redpandadata/redpanda:v24.2.10
+    container_name: orbit-kafka
+    command:
+      - redpanda
+      - start
+      - --overprovisioned
+      - --smp=1
+      - --memory=512M
+      - --reserve-memory=0M
+      - --node-id=0
+      - --check=false
+      - --kafka-addr=0.0.0.0:9092
+      - --advertise-kafka-addr=localhost:9092
+      - --pandaproxy-addr=0.0.0.0:8082
+      - --advertise-pandaproxy-addr=localhost:8082
+    ports:
+      - "9092:9092"
+      - "8082:8082"
+
+  # Tier 6: MinIO — S3-compatible Object Storage (images, invoices, delivery proof)
+  minio:
+    image: minio/minio:latest
+    container_name: orbit-minio
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: orbit_minio
+      MINIO_ROOT_PASSWORD: orbit_minio_password
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - orbit_minio_data:/data
+
+  # Tier 7: ClickHouse — OLAP analytical database (sales history, picker productivity)
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    container_name: orbit-clickhouse
+    environment:
+      CLICKHOUSE_DB: orbit_analytics
+      CLICKHOUSE_USER: default
+      CLICKHOUSE_PASSWORD: orbit_ch_password
+    ports:
+      - "8123:8123"
+      - "9009:9000"
+    volumes:
+      - orbit_clickhouse_data:/var/lib/clickhouse
+
+volumes:
+  orbit_pg_data:
+  orbit_redis_data:
+  orbit_mongo_data:
+  orbit_opensearch_data:
+  orbit_minio_data:
+  orbit_clickhouse_data:

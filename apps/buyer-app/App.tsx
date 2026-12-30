@@ -144,6 +144,7 @@ function BuyerAppShell() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchInitQuery, setSearchInitQuery] = useState('');
   const [cartOpen, setCartOpen] = useState(false);
+  const checkoutAttemptRef = useRef<{ signature: string; key: string } | null>(null);
   const [locationOpen, setLocationOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [selectedProduct, setSelectedProduct] = useState<ProductDetail | ProductItem | null>(null);
@@ -826,6 +827,7 @@ function BuyerAppShell() {
         couponCode={couponCode}
         coupons={liveCoupons}
         slaMinutes={store?.slaMinutes ?? 15}
+        storeLabel={store ? `${store.code} • ${store.name}` : undefined}
         isAuthenticated={Boolean(token)}
         walletBalanceInr={wallet?.balanceInr ?? 0}
         onClose={() => setCartOpen(false)}
@@ -869,7 +871,20 @@ function BuyerAppShell() {
             return null;
           }
 
-          const idempotencyKey = `qc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+          const attemptSig = JSON.stringify({
+            addressId: selectedAddressId,
+            paymentMode,
+            couponCode: couponCode || '',
+            tipInr,
+            items: cart.items.map((i) => [i.productId, i.qty]),
+          });
+          if (!checkoutAttemptRef.current || checkoutAttemptRef.current.signature !== attemptSig) {
+            checkoutAttemptRef.current = {
+              signature: attemptSig,
+              key: `qc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            };
+          }
+          const idempotencyKey = checkoutAttemptRef.current.key;
           const res = await apiRequest<{
             orderId: string;
             orderNumber: string;
@@ -892,13 +907,25 @@ function BuyerAppShell() {
           );
 
           if (res.paymentMode === 'prepaid' && res.gatewayOrderId) {
-            await apiRequest('/buyer/payments/confirm-test', {
-              method: 'POST',
-              token,
-              body: { orderId: res.orderId, gatewayOrderId: res.gatewayOrderId },
-            });
+            try {
+              await apiRequest('/buyer/payments/confirm-test', {
+                method: 'POST',
+                token,
+                body: { orderId: res.orderId, gatewayOrderId: res.gatewayOrderId },
+              });
+            } catch {
+              showToast(
+                'Online payment gateway is not live yet — order saved as Pending Payment. Please use Cash on Delivery (COD).',
+                'error',
+              );
+              const pendingDetail = await apiRequest<BuyerOrderDetail>(`/buyer/orders/${res.orderId}`, { token });
+              checkoutAttemptRef.current = null;
+              await loadAccountData(token);
+              return pendingDetail;
+            }
           }
 
+          checkoutAttemptRef.current = null;
           const detail = await apiRequest<BuyerOrderDetail>(`/buyer/orders/${res.orderId}`, { token });
           setLocalItems([]);
           setCouponCode('');
@@ -908,7 +935,7 @@ function BuyerAppShell() {
             localStore.pushNotification({
               category: 'orders',
               title: `Order #${detail.orderNumber} Confirmed`,
-              body: `Your order of ₹${detail.bill.grandTotalInr} is being packed at DS-IDR-01.`,
+              body: `Your order of ₹${detail.bill.grandTotalInr} is being packed at ${store.code} (${store.name}).`,
               targetOrderId: detail.id,
             }),
           );
@@ -1040,13 +1067,32 @@ function BuyerAppShell() {
             throw new Error('Login required to save addresses.');
           }
           try {
+            let saveLat = coords.lat;
+            let saveLng = coords.lng;
+            // Resolve real coordinates matching typed pincode/area so header/phone GPS mismatch never silently misroutes orders
+            const geoQ = `${addr.pincode || ''} ${addr.city || ''}`.trim();
+            if (geoQ.length >= 4) {
+              try {
+                const matches = await apiRequest<Array<{ lat: number; lng: number }>>(
+                  `/buyer/geo/search?q=${encodeURIComponent(geoQ)}`,
+                );
+                if (Array.isArray(matches) && matches[0]?.lat && matches[0]?.lng) {
+                  saveLat = matches[0].lat;
+                  saveLng = matches[0].lng;
+                }
+              } catch {
+                // Keep current pin coordinates if geocoding temporarily unavailable
+              }
+            }
             const created = await apiRequest<BuyerAddress>('/buyer/addresses', {
               method: 'POST',
               token,
-              body: { ...addr, lat: coords.lat, lng: coords.lng, isDefault: addresses.length === 0 },
+              body: { ...addr, lat: saveLat, lng: saveLng, isDefault: addresses.length === 0 },
             });
             setAddresses((prev) => [created, ...prev]);
             setSelectedAddressId(created.id);
+            setCoords({ lat: saveLat, lng: saveLng });
+            await loadCatalogForStore(saveLat, saveLng, created.pincode);
             showToast('Address saved');
           } catch (e) {
             const msg = e instanceof Error ? e.message : 'Failed to save address';

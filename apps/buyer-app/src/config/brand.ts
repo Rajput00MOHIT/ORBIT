@@ -9,7 +9,7 @@ export const BRAND_CONFIG = {
   fssaiLicense: 'PENDING-DEV-FSSAI-00000000000000',
   gstin: 'PENDING-DEV-GSTIN',
   currencySymbol: '₹',
-  freeDeliveryThresholdInr: 199,
+  freeDeliveryThresholdInr: 299,
   platformFeeInr: 5,
   handlingFeeInr: 4,
 };

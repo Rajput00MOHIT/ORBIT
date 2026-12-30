@@ -62,6 +62,7 @@ function statusTone(status: string): 'success' | 'warning' | 'danger' | 'neutral
 
 export function AdminDashboardPage() {
   const [data, setData] = useState<AdminDashboard | null>(null);
+  const [dataTiers, setDataTiers] = useState<Array<{ tier: number; name: string; role: string; mode: string; provider: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -69,7 +70,16 @@ export function AdminDashboardPage() {
     try {
       setLoading(true);
       setError(null);
-      setData(await fetchAdminDashboard());
+      const [dash, tiersRes] = await Promise.all([
+        fetchAdminDashboard(),
+        fetch('/api/v1/platform/data-tiers')
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
+      ]);
+      setData(dash);
+      if (tiersRes?.success && Array.isArray(tiersRes.data?.tiers)) {
+        setDataTiers(tiersRes.data.tiers);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load dashboard.');
     } finally {
@@ -152,6 +162,28 @@ export function AdminDashboardPage() {
               )}
             </CardBody>
           </Card>
+
+          {dataTiers.length > 0 ? (
+            <Card>
+              <CardHeader
+                title="Data Platform Readiness (7 Tiers)"
+                description="Live status of dedicated databases vs safe PostgreSQL/in-memory fallbacks."
+              />
+              <CardBody>
+                <div className="wk-kpi-grid">
+                  {dataTiers.map((t) => (
+                    <div key={t.tier} className="wk-kpi-card">
+                      <div className="wk-kpi-head">Tier {t.tier} · {t.name}</div>
+                      <div className="wk-kpi-sub" style={{ marginTop: 4 }}>
+                        <StatusBadge tone={t.mode === 'dedicated' ? 'success' : 'neutral'}>{t.mode}</StatusBadge>
+                      </div>
+                      <div className="wk-kpi-sub" style={{ marginTop: 4 }}>{t.provider}</div>
+                    </div>
+                  ))}
+                </div>
+              </CardBody>
+            </Card>
+          ) : null}
         </div>
       ) : null}
     </AppShell>

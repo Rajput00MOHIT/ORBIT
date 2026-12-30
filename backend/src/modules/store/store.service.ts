@@ -1691,25 +1691,159 @@ export class StoreService {
   public async packOrder(principal: RequestPrincipal, orderId: string, bagCount: number) {
     const pool = this.requirePool();
     return withTransaction(pool, async (tx) => {
-      const res = await tx.query<{ warehouse_id: string }>(
-        `UPDATE store_orders
-         SET status = 'ready_for_dispatch', bag_count = $2, bags_scanned = 0, packed_at = NOW(), updated_at = NOW()
-         WHERE id = $1 AND status IN ('picking', 'packing', 'new')
-         RETURNING warehouse_id`,
-        [orderId, bagCount],
-      );
-      if (!res.rows[0]) throw new AppError({ statusCode: 404, code: 'NOT_FOUND', message: 'Order not found for packing.' });
-      await tx.query(
-        `UPDATE store_order_lines SET qty_packed = qty_ordered, status = 'packed', updated_at = NOW() WHERE order_id = $1`,
+      const oRes = await tx.query<{
+        id: string;
+        warehouse_id: string;
+        status: string;
+        payment_mode: string;
+        subtotal_inr: string;
+        total_inr: string;
+      }>(
+        `SELECT id, warehouse_id, status, payment_mode, subtotal_inr::text, total_inr::text
+         FROM store_orders
+         WHERE id = $1
+         FOR UPDATE`,
         [orderId],
       );
-      storeOrderBus.emit(`store:${res.rows[0].warehouse_id}`, {
+      const order = oRes.rows[0];
+      if (!order) {
+        throw new AppError({ statusCode: 404, code: 'NOT_FOUND', message: 'Order not found for packing.' });
+      }
+      if (!['picking', 'packing', 'new'].includes(order.status)) {
+        throw new AppError({
+          statusCode: 409,
+          code: 'CONFLICT',
+          message: `Order in status '${order.status}' cannot be packed.`,
+        });
+      }
+
+      // F2: Block packing while any buyer substitution offer is still awaiting approval
+      const pendingSubRes = await tx.query<{ cnt: string }>(
+        `SELECT COUNT(*)::text AS cnt
+         FROM order_substitutions
+         WHERE order_id = $1 AND status = 'pending' AND expires_at > NOW()`,
+        [orderId],
+      ).catch(() => ({ rows: [{ cnt: '0' }] }));
+      if (Number(pendingSubRes.rows[0]?.cnt ?? 0) > 0) {
+        throw new AppError({
+          statusCode: 409,
+          code: 'CONFLICT',
+          message: 'Resolve pending buyer substitution approval before marking order Ready.',
+        });
+      }
+
+      // F2: Inspect actual line states — never overwrite unavailable/short lines with ordered qty
+      const linesRes = await tx.query<{
+        id: string;
+        status: string;
+        qty_ordered: number;
+        qty_picked: number | null;
+        unit_price_inr: string;
+      }>(
+        `SELECT id, status, qty_ordered, qty_picked, unit_price_inr::text
+         FROM store_order_lines
+         WHERE order_id = $1
+         FOR UPDATE`,
+        [orderId],
+      );
+
+      const unresolved = linesRes.rows.filter((l) => l.status === 'pending');
+      if (unresolved.length > 0) {
+        throw new AppError({
+          statusCode: 409,
+          code: 'CONFLICT',
+          message: `${unresolved.length} item(s) still unresolved. Scan/count or mark unavailable before packing.`,
+        });
+      }
+
+      const fulfilledLines = linesRes.rows.filter(
+        (l) => l.status !== 'unavailable' && l.status !== 'cancelled' && Number(l.qty_picked ?? 0) > 0,
+      );
+      const totalPackedQty = fulfilledLines.reduce((sum, l) => sum + Number(l.qty_picked ?? 0), 0);
+
+      // F3: If zero units remain after shortages, cancel order instead of creating an empty bag
+      if (totalPackedQty === 0) {
+        await tx.query(
+          `UPDATE store_orders
+           SET status = 'cancelled', cancel_reason = 'All items unavailable during packing', cancelled_at = NOW(), updated_at = NOW()
+           WHERE id = $1`,
+          [orderId],
+        );
+        storeOrderBus.emit(`store:${order.warehouse_id}`, {
+          type: 'order.cancelled',
+          orderId,
+          status: 'cancelled',
+        });
+        return {
+          orderId,
+          status: 'cancelled',
+          bagCount: 0,
+          cancelledAllShort: true,
+        };
+      }
+
+      // Preserve unavailable/short lines & mark only fulfilled lines as packed with ACTUAL picked qty
+      for (const line of fulfilledLines) {
+        await tx.query(
+          `UPDATE store_order_lines
+           SET qty_packed = $2, status = 'packed', updated_at = NOW()
+           WHERE id = $1`,
+          [line.id, Number(line.qty_picked ?? line.qty_ordered)],
+        );
+      }
+
+      const shortageLines = linesRes.rows.filter(
+        (l) => l.status === 'unavailable' || Number(l.qty_picked ?? 0) < l.qty_ordered,
+      );
+      let revisedTotal = Number(order.total_inr);
+      if (shortageLines.length > 0) {
+        const fulfilledSubtotal = fulfilledLines.reduce(
+          (sum, l) => sum + Number(l.qty_picked ?? 0) * Number(l.unit_price_inr),
+          0,
+        );
+        const nonGoodsDelta = Math.max(0, Number(order.total_inr) - Number(order.subtotal_inr));
+        revisedTotal = Math.round((fulfilledSubtotal + nonGoodsDelta) * 100) / 100;
+        await tx.query(
+          `UPDATE store_orders
+           SET status = 'ready_for_dispatch',
+               bag_count = $2,
+               bags_scanned = 0,
+               subtotal_inr = $3,
+               total_inr = $4,
+               packed_at = NOW(),
+               updated_at = NOW()
+           WHERE id = $1`,
+          [orderId, bagCount, fulfilledSubtotal, revisedTotal],
+        );
+      } else {
+        await tx.query(
+          `UPDATE store_orders
+           SET status = 'ready_for_dispatch',
+               bag_count = $2,
+               bags_scanned = 0,
+               packed_at = NOW(),
+               updated_at = NOW()
+           WHERE id = $1`,
+          [orderId, bagCount],
+        );
+      }
+
+      storeOrderBus.emit(`store:${order.warehouse_id}`, {
         type: 'order.packed',
         orderId,
         status: 'ready_for_dispatch',
         bagCount,
+        totalInr: revisedTotal,
+        shortageCount: shortageLines.length,
       });
-      return { orderId, status: 'ready_for_dispatch', bagCount };
+      return {
+        orderId,
+        status: 'ready_for_dispatch',
+        bagCount,
+        totalInr: revisedTotal,
+        shortageCount: shortageLines.length,
+        packedQty: totalPackedQty,
+      };
     });
   }
 

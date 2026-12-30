@@ -35,6 +35,7 @@ export function CartCheckoutModal({
   couponCode,
   coupons,
   slaMinutes,
+  storeLabel,
   isAuthenticated,
   walletBalanceInr,
   onClose,
@@ -58,6 +59,7 @@ export function CartCheckoutModal({
   couponCode: string;
   coupons: CouponOffer[];
   slaMinutes: number;
+  storeLabel?: string | undefined;
   isAuthenticated: boolean;
   walletBalanceInr: number;
   onClose: () => void;
@@ -80,7 +82,7 @@ export function CartCheckoutModal({
 }) {
   const [couponInput, setCouponInput] = useState(couponCode);
   const [showCoupons, setShowCoupons] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('UPI');
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('COD');
   const [deliveryPref, setDeliveryPref] = useState<'express' | 'scheduled'>('express');
   const [instruction, setInstruction] = useState('Call upon arrival');
   const [customNote, setCustomNote] = useState('');
@@ -222,6 +224,29 @@ export function CartCheckoutModal({
           </ScrollView>
         ) : (
           <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 120 }} keyboardShouldPersistTaps="handled">
+            {/* Fulfilling Dark Store Badge */}
+            {storeLabel ? (
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: 6,
+                  backgroundColor: COLORS.primaryLight,
+                  borderRadius: RADIUS.sm,
+                  paddingHorizontal: 10,
+                  paddingVertical: 7,
+                  marginBottom: 10,
+                  borderWidth: 1,
+                  borderColor: '#BFE0FA',
+                }}
+              >
+                <Ionicons name="storefront-outline" size={15} color={COLORS.primaryDark} />
+                <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.primaryDark, flex: 1 }} numberOfLines={1}>
+                  Fulfilled by: {storeLabel}
+                </Text>
+              </View>
+            ) : null}
+
             {/* Free Delivery Progress */}
             <View style={s.freeBarCard}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>

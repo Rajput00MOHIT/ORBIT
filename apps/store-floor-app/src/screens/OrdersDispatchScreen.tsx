@@ -138,8 +138,19 @@ export function OrdersDispatchScreen({ token }: OrdersDispatchScreenProps) {
     }
   };
 
-  const scanPickLine = async (line: PickLine) => {
+  const scanPickLine = async (line: PickLine, mode: 'scan' | 'manual' = 'scan') => {
     if (!activeOrder) return;
+    // F1: Never silently fall back to expected bin/SKU in scan mode
+    if (mode === 'scan') {
+      if (line.locationCode && !scanBin.trim()) {
+        setError(`Scan bin "${line.locationCode}" first, or use "Manual Count".`);
+        return;
+      }
+      if (!scanSku.trim()) {
+        setError(`Scan SKU/barcode "${line.skuCode}" first, or use "Manual Count".`);
+        return;
+      }
+    }
     setBusyId(line.id);
     setError(null);
     try {
@@ -148,8 +159,8 @@ export function OrdersDispatchScreen({ token }: OrdersDispatchScreenProps) {
         token,
         body: {
           lineId: line.id,
-          scannedLocationCode: scanBin.trim() || line.locationCode || '',
-          scannedEanOrSku: scanSku.trim() || line.skuCode,
+          scannedLocationCode: mode === 'scan' ? scanBin.trim() : line.locationCode || '',
+          scannedEanOrSku: mode === 'scan' ? scanSku.trim() : line.skuCode,
           ...(scanBatch.trim() ? { scannedBatchNumber: scanBatch.trim() } : {}),
           qtyPicked: line.qtyOrdered,
         },
@@ -401,10 +412,26 @@ export function OrdersDispatchScreen({ token }: OrdersDispatchScreenProps) {
                   <TouchableOpacity
                     style={[sharedStyles.btnPrimary, { flex: 1 }, busyId === l.id && sharedStyles.btnDisabled]}
                     disabled={busyId === l.id}
-                    onPress={() => void scanPickLine(l)}
+                    onPress={() => void scanPickLine(l, 'scan')}
                   >
-                    <Ionicons name="checkmark-outline" size={16} color="#FFFFFF" />
-                    <Text style={sharedStyles.btnPrimaryText}>Confirm Pick</Text>
+                    <Ionicons name="barcode-outline" size={16} color="#FFFFFF" />
+                    <Text style={sharedStyles.btnPrimaryText}>Scan Pick</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[sharedStyles.btnSecondary, busyId === l.id && sharedStyles.btnDisabled]}
+                    disabled={busyId === l.id}
+                    onPress={() =>
+                      Alert.alert(
+                        'Manual Pack Verification',
+                        `Confirm you physically checked ${l.qtyOrdered} × ${l.skuCode} from bin ${l.locationCode ?? '-'}.`,
+                        [
+                          { text: 'Cancel', style: 'cancel' },
+                          { text: 'Yes, Counted', onPress: () => void scanPickLine(l, 'manual') },
+                        ],
+                      )
+                    }
+                  >
+                    <Text style={sharedStyles.btnSecondaryText}>Manual</Text>
                   </TouchableOpacity>
                   <TouchableOpacity
                     style={[sharedStyles.btnDanger, busyId === l.id && sharedStyles.btnDisabled]}

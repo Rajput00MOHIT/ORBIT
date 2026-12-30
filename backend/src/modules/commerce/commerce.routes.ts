@@ -247,8 +247,19 @@ export function registerCommerceRoutes(
     const { AppError } = await import('../../utils/errors.js');
 
     const data = await withTransaction(pool, async (tx) => {
-      const oRes = await tx.query<{ id: string; order_number: string; buyer_id: string; status: string; total_inr: string }>(
-        `SELECT id, order_number, buyer_id, status, total_inr::text FROM store_orders WHERE id = $1 FOR UPDATE`,
+      const oRes = await tx.query<{
+        id: string;
+        order_number: string;
+        buyer_id: string;
+        status: string;
+        payment_mode: string;
+        payment_status: string;
+        total_inr: string;
+      }>(
+        `SELECT id, order_number, buyer_id, status, payment_mode, payment_status, total_inr::text
+         FROM store_orders
+         WHERE id = $1
+         FOR UPDATE`,
         [id],
       );
       const order = oRes.rows[0];
@@ -259,8 +270,51 @@ export function registerCommerceRoutes(
         throw new AppError({ statusCode: 409, code: 'CONFLICT', message: 'Partial refunds are available only for delivered or cancelled orders.' });
       }
 
+      // A2: Unpaid COD orders have no collected funds to refund
+      if (order.payment_mode === 'cod' && !['collected', 'paid'].includes(order.payment_status)) {
+        throw new AppError({
+          statusCode: 409,
+          code: 'CONFLICT',
+          message: 'No payment was collected for this COD order, so no refund is due.',
+        });
+      }
+
+      // A2: Check cumulative refunds already issued for this order
+      const prevRes = await tx.query<{ refunded_total: string }>(
+        `SELECT COALESCE(SUM(amount_inr), 0)::text AS refunded_total
+         FROM wallet_ledger
+         WHERE buyer_id = $1 AND reference_type = 'partial_refund' AND reference_id = $2`,
+        [buyerId, id],
+      );
+      const alreadyRefunded = Math.round(Number(prevRes.rows[0]?.refunded_total ?? 0) * 100) / 100;
+      const orderTotal = Math.round(Number(order.total_inr) * 100) / 100;
+      const remainingRefundable = Math.max(0, Math.round((orderTotal - alreadyRefunded) * 100) / 100);
+
+      if (remainingRefundable <= 0) {
+        throw new AppError({
+          statusCode: 409,
+          code: 'CONFLICT',
+          message: `This order is already fully refunded (₹${alreadyRefunded.toFixed(2)}).`,
+        });
+      }
+
       let refundAmount = body.amountInr ?? 0;
+      let lineTag = '';
       if (body.lineId) {
+        const dupLine = await tx.query<{ id: string }>(
+          `SELECT id FROM wallet_ledger
+           WHERE buyer_id = $1 AND reference_type = 'partial_refund' AND reference_id = $2
+             AND description LIKE $3
+           LIMIT 1`,
+          [buyerId, id, `%[line:${body.lineId}]%`],
+        );
+        if (dupLine.rows[0]) {
+          throw new AppError({
+            statusCode: 409,
+            code: 'CONFLICT',
+            message: 'A refund has already been issued for this item.',
+          });
+        }
         const lRes = await tx.query<{ unit_price_inr: string; qty_ordered: number }>(
           `SELECT unit_price_inr::text, qty_ordered FROM store_order_lines WHERE id = $1 AND order_id = $2`,
           [body.lineId, id],
@@ -268,9 +322,14 @@ export function registerCommerceRoutes(
         const ln = lRes.rows[0];
         if (!ln) throw new AppError({ statusCode: 404, code: 'NOT_FOUND', message: 'Order line not found.' });
         refundAmount = Math.round(Number(ln.unit_price_inr) * ln.qty_ordered * 100) / 100;
+        lineTag = ` [line:${body.lineId}]`;
       }
-      if (refundAmount <= 0 || refundAmount > Number(order.total_inr)) {
-        throw new AppError({ statusCode: 400, code: 'VALIDATION_ERROR', message: 'Invalid refund amount for this order.' });
+      if (refundAmount <= 0 || refundAmount > remainingRefundable) {
+        throw new AppError({
+          statusCode: 400,
+          code: 'VALIDATION_ERROR',
+          message: `Invalid refund amount. Maximum remaining refundable is ₹${remainingRefundable.toFixed(2)}.`,
+        });
       }
 
       // Ensure wallet row exists and credit atomically
@@ -293,14 +352,17 @@ export function registerCommerceRoutes(
           refundAmount,
           newBalance,
           id,
-          `Refund (${body.reason}) for ${order.order_number}${body.notes ? ': ' + body.notes : ''}`,
+          `Refund (${body.reason}) for ${order.order_number}${lineTag}${body.notes ? ': ' + body.notes : ''}`,
         ],
       );
       return {
         refundId: ledgerId,
         orderId: id,
         orderNumber: order.order_number,
+        remedyType: 'wallet_credit',
         refundAmountInr: refundAmount,
+        alreadyRefundedInr: Math.round((alreadyRefunded + refundAmount) * 100) / 100,
+        remainingRefundableInr: Math.round((remainingRefundable - refundAmount) * 100) / 100,
         walletBalanceAfterInr: newBalance,
         reason: body.reason,
         status: 'credited_to_wallet',

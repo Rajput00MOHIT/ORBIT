@@ -17,6 +17,11 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { riderApi } from '../api';
 import { ProofPhotoModal } from '../components/ProofPhotoModal';
+import {
+  clearPendingJobAction,
+  markPendingJobNeedsReview,
+  recordPendingJobAction,
+} from '../services/pendingActions';
 import { colors, radius, sharedStyles } from '../theme';
 import type { DeliveryOrder } from '../types';
 
@@ -65,8 +70,10 @@ export function DeliveriesScreen({
   };
 
   const handlePickupScan = async (d: DeliveryOrder) => {
+    const riderScope = token.slice(-12) || 'rider';
     setBusyId(`pickup-${d.id}`);
     setLocalError(null);
+    const op = await recordPendingJobAction({ riderId: riderScope, orderId: d.id, action: 'pickup' });
     try {
       const nextBag = d.bagsScanned + 1;
       const res = await riderApi<{ bagsScanned: number; bagCount: number; status: string }>(
@@ -77,6 +84,7 @@ export function DeliveriesScreen({
           body: { bagNumber: nextBag },
         },
       );
+      await clearPendingJobAction(riderScope, op.operationId);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       Alert.alert(
         res.status === 'out_for_delivery' ? 'All Bags Handed Over' : 'Bag Scanned',
@@ -84,6 +92,7 @@ export function DeliveriesScreen({
       );
       onRefresh();
     } catch (e) {
+      await markPendingJobNeedsReview(riderScope, op.operationId);
       setLocalError(e instanceof Error ? e.message : 'Bag scan failed.');
     } finally {
       setBusyId(null);
@@ -91,10 +100,12 @@ export function DeliveriesScreen({
   };
 
   const submitDelivery = async (d: DeliveryOrder, codCollected: number) => {
+    const riderScope = token.slice(-12) || 'rider';
     const otp = (otpMap[d.id] ?? '').trim();
     const proofFileId = proofMap[d.id];
     setBusyId(`deliver-${d.id}`);
     setLocalError(null);
+    const op = await recordPendingJobAction({ riderId: riderScope, orderId: d.id, action: 'deliver' });
     try {
       const res = await riderApi<{ shortfallInr?: number; alreadyDelivered?: boolean }>(
         `/api/v1/rider/deliveries/${d.id}/deliver`,
@@ -108,6 +119,7 @@ export function DeliveriesScreen({
           },
         },
       );
+      await clearPendingJobAction(riderScope, op.operationId);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       if (res.shortfallInr && res.shortfallInr > 0) {
         Alert.alert(
@@ -119,6 +131,7 @@ export function DeliveriesScreen({
       }
       onRefresh();
     } catch (e) {
+      await markPendingJobNeedsReview(riderScope, op.operationId);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
       const msg = e instanceof Error ? e.message : 'Could not complete delivery.';
       // R3: Explicitly tell rider to refresh status on uncertain network failure before retrying

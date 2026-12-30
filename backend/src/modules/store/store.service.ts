@@ -6,6 +6,7 @@ import { AppError } from '../../utils/errors.js';
 import { hashPassword } from '../auth/password.js';
 import { CategoriesService } from '../categories/categories.service.js';
 import { MasterDataService } from '../masterData/masterData.service.js';
+import { finalizeOrderDelivery } from '../commerce/delivery-finalizer.js';
 
 export const storeOrderBus = new EventEmitter();
 storeOrderBus.setMaxListeners(100);
@@ -1792,12 +1793,12 @@ export class StoreService {
         [orderId],
       );
 
-      const unresolved = linesRes.rows.filter((l) => l.status === 'pending');
+      const unresolved = linesRes.rows.filter((l) => l.status === 'pending' || l.status === 'substituted');
       if (unresolved.length > 0) {
         throw new AppError({
           statusCode: 409,
           code: 'CONFLICT',
-          message: `${unresolved.length} item(s) still unresolved. Scan/count or mark unavailable before packing.`,
+          message: `${unresolved.length} item(s) still unresolved (pending or unpicked replacement). Verify or mark unavailable before packing.`,
         });
       }
 
@@ -1806,12 +1807,43 @@ export class StoreService {
       );
       const totalPackedQty = fulfilledLines.reduce((sum, l) => sum + Number(l.qty_picked ?? 0), 0);
 
-      // F3: If zero units remain after shortages, cancel order instead of creating an empty bag
+      // F3: If zero units remain after shortages, explicitly release all stock holds & cancel order
       if (totalPackedQty === 0) {
+        const relRes = await tx.query<{
+          product_id: string;
+          location_id: string | null;
+          batch_number: string | null;
+          qty_ordered: number;
+        }>(
+          `SELECT product_id, location_id, batch_number, qty_ordered
+           FROM store_order_lines
+           WHERE order_id = $1 AND status <> 'cancelled'`,
+          [orderId],
+        );
+        for (const ln of relRes.rows) {
+          if (!ln.location_id) continue;
+          await tx.query(
+            `UPDATE inventory_balances
+             SET reserved_qty_base = GREATEST(0, reserved_qty_base - $4), updated_at = NOW()
+             WHERE warehouse_id = $1 AND product_id = $2 AND location_id = $3
+               AND COALESCE(batch_number, '') = COALESCE($5, '')`,
+            [order.warehouse_id, ln.product_id, ln.location_id, ln.qty_ordered, ln.batch_number],
+          );
+        }
         await tx.query(
           `UPDATE store_orders
-           SET status = 'cancelled', cancel_reason = 'All items unavailable during packing', cancelled_at = NOW(), updated_at = NOW()
+           SET status = 'cancelled',
+               cancel_reason = 'All items unavailable during packing',
+               subtotal_inr = 0,
+               item_total_inr = 0,
+               total_inr = 0,
+               cancelled_at = NOW(),
+               updated_at = NOW()
            WHERE id = $1`,
+          [orderId],
+        );
+        await tx.query(
+          `UPDATE store_order_lines SET status = 'cancelled', updated_at = NOW() WHERE order_id = $1`,
           [orderId],
         );
         storeOrderBus.emit(`store:${order.warehouse_id}`, {
@@ -1824,6 +1856,7 @@ export class StoreService {
           status: 'cancelled',
           bagCount: 0,
           cancelledAllShort: true,
+          reservationReleased: true,
         };
       }
 
@@ -1855,6 +1888,7 @@ export class StoreService {
                bag_count = $2,
                bags_scanned = 0,
                subtotal_inr = $3,
+               item_total_inr = $3,
                total_inr = $4,
                packed_at = NOW(),
                updated_at = NOW()
@@ -2142,79 +2176,16 @@ export class StoreService {
   ) {
     const pool = this.requirePool();
     return withTransaction(pool, async (tx) => {
-      const oRes = await tx.query<{
-        id: string;
-        warehouse_id: string;
-        status: string;
-        payment_mode: string;
-        total_inr: string;
-        assigned_rider_id: string | null;
-      }>(`SELECT id, warehouse_id, status, payment_mode, total_inr, assigned_rider_id FROM store_orders WHERE id = $1 FOR UPDATE`, [orderId]);
-      const order = oRes.rows[0];
-      if (!order) throw new AppError({ statusCode: 404, code: 'NOT_FOUND', message: 'Order not found.' });
-
-      const codAmount = order.payment_mode === 'cod' ? input.codCollectedInr ?? Number(order.total_inr) : 0;
-      await tx.query(
-        `UPDATE store_orders
-         SET status = 'delivered',
-             payment_status = CASE WHEN payment_mode = 'cod' THEN 'collected' ELSE payment_status END,
-             cod_collected_inr = $2,
-             delivered_at = NOW(),
-             updated_at = NOW()
-         WHERE id = $1`,
-        [orderId, codAmount],
-      );
-
-      // Deduct reserved & on-hand inventory + post immutable commission lines
-      const linesRes = await tx.query<{
-        id: string;
-        client_id: string;
-        product_id: string;
-        location_id: string | null;
-        batch_number: string | null;
-        qty_ordered: number;
-        unit_price_inr: string;
-        commission_pct: string;
-        commission_amount_inr: string;
-      }>(`SELECT * FROM store_order_lines WHERE order_id = $1 AND status <> 'cancelled'`, [orderId]);
-
-      for (const ln of linesRes.rows) {
-        if (ln.location_id) {
-          await tx.query(
-            `UPDATE inventory_balances
-             SET reserved_qty_base = GREATEST(0, reserved_qty_base - $4),
-                 on_hand_qty_base = GREATEST(0, on_hand_qty_base - $4),
-                 updated_at = NOW()
-             WHERE warehouse_id = $1 AND product_id = $2 AND location_id = $3
-               AND COALESCE(batch_number, '') = COALESCE($5, '')`,
-            [order.warehouse_id, ln.product_id, ln.location_id, ln.qty_ordered, ln.batch_number],
-          );
-        }
-        const gross = Number(ln.unit_price_inr) * ln.qty_ordered;
-        const commAmt = Number(ln.commission_amount_inr);
-        await tx.query(
-          `INSERT INTO seller_settlement_lines (
-             id, client_id, order_id, order_line_id, product_id, line_type,
-             gross_amount_inr, commission_pct, commission_amount_inr, net_amount_inr
-           ) VALUES ($1,$2,$3,$4,$5,'sale',$6,$7,$8,$9)`,
-          [randomUUID(), ln.client_id, orderId, ln.id, ln.product_id, gross, Number(ln.commission_pct), commAmt, Math.round((gross - commAmt) * 100) / 100],
-        );
+      const res = await finalizeOrderDelivery(tx, {
+        orderId,
+        actorType: 'staff',
+        actorId: principal.userId,
+        codCollectedInr: input.codCollectedInr,
+      });
+      if (!res.alreadyDelivered) {
+        storeOrderBus.emit(`store:${res.warehouseId}`, { type: 'order.delivered', orderId, status: 'delivered' });
       }
-
-      if (order.assigned_rider_id) {
-        await tx.query(
-          `UPDATE riders
-           SET active_orders_count = GREATEST(0, active_orders_count - 1),
-               cod_collected_inr = cod_collected_inr + $2,
-               shift_status = CASE WHEN active_orders_count <= 1 THEN 'available' ELSE 'on_delivery' END,
-               updated_at = NOW()
-           WHERE id = $1`,
-          [order.assigned_rider_id, codAmount],
-        );
-      }
-
-      storeOrderBus.emit(`store:${order.warehouse_id}`, { type: 'order.delivered', orderId, status: 'delivered' });
-      return { orderId, status: 'delivered', codCollectedInr: codAmount };
+      return res;
     });
   }
 

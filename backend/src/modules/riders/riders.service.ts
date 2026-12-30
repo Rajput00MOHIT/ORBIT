@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { withTransaction, type DbPool } from '../../db/connection.js';
 import { AppError } from '../../utils/errors.js';
 import { buyerOrderBus } from '../commerce/commerce.service.js';
+import { finalizeOrderDelivery } from '../commerce/delivery-finalizer.js';
 import { haversineKm } from '../geo/geo.service.js';
 import { storeOrderBus } from '../store/store.service.js';
 
@@ -285,69 +286,19 @@ export class RidersService {
         }
       }
 
-      // R2: Prepaid must always record ₹0 COD; COD shortfall stays unresolved ('partially_collected')
-      const expectedTotal = Math.round(Number(o.total_inr) * 100) / 100;
-      const actualCod = o.payment_mode === 'cod' ? Math.max(0, Math.round(Number(input.codCollectedInr) * 100) / 100) : 0;
-      const shortfallInr =
-        o.payment_mode === 'cod' ? Math.max(0, Math.round((expectedTotal - actualCod) * 100) / 100) : 0;
-      const nextPaymentStatus =
-        o.payment_mode !== 'cod'
-          ? null
-          : shortfallInr > 0
-            ? 'partially_collected'
-            : 'collected';
-
-      await tx.query(
-        `UPDATE store_orders
-         SET status = 'delivered',
-             delivered_at = NOW(),
-             cod_collected_inr = $2,
-             payment_status = COALESCE($3, payment_status),
-             updated_at = NOW()
-         WHERE id = $1`,
-        [orderId, actualCod, nextPaymentStatus],
-      );
-
-      await tx.query(
-        `UPDATE deliveries
-         SET delivered_at = NOW(), proof_file_id = COALESCE($2, proof_file_id),
-             cod_collected_inr = $3, status = 'delivered'
-         WHERE order_id = $1`,
-        [orderId, input.proofFileId ?? null, actualCod],
-      );
-
-      await tx.query(
-        `UPDATE riders
-         SET active_orders_count = GREATEST(0, active_orders_count - 1),
-             cod_collected_inr = cod_collected_inr + $2,
-             shift_status = CASE WHEN active_orders_count <= 1 THEN 'available' ELSE 'on_delivery' END,
-             updated_at = NOW()
-         WHERE id = $1`,
-        [riderId, actualCod],
-      );
-
-      await tx.query(
-        `INSERT INTO order_status_events (id, order_id, from_status, to_status, actor_type, actor_id, note)
-         VALUES ($1,$2,'out_for_delivery','delivered','rider',$3,$4)`,
-        [
-          randomUUID(),
-          orderId,
-          riderId,
-          shortfallInr > 0
-            ? `Delivered with COD shortfall: collected ₹${actualCod}, due ₹${expectedTotal}, variance ₹${shortfallInr}`
-            : 'Delivered with OTP/proof',
-        ],
-      );
-
-      storeOrderBus.emit(`store:${o.warehouse_id}`, { type: 'order.delivered', orderId });
-      buyerOrderBus.emit(`order:${orderId}`, { type: 'order.status', orderId, status: 'delivered' });
-      return {
+      const res = await finalizeOrderDelivery(tx, {
         orderId,
-        status: 'delivered',
-        codCollectedInr: actualCod,
-        shortfallInr,
-        ...(nextPaymentStatus ? { paymentStatus: nextPaymentStatus } : {}),
-      };
+        actorType: 'rider',
+        actorId: riderId,
+        expectedRiderId: riderId,
+        codCollectedInr: input.codCollectedInr,
+        proofFileId: input.proofFileId,
+      });
+      if (!res.alreadyDelivered) {
+        storeOrderBus.emit(`store:${res.warehouseId}`, { type: 'order.delivered', orderId });
+        buyerOrderBus.emit(`order:${orderId}`, { type: 'order.status', orderId, status: 'delivered' });
+      }
+      return res;
     });
   }
 

@@ -68,6 +68,9 @@ export function OrdersDispatchScreen({ token }: OrdersDispatchScreenProps) {
   // Assign Rider modal state
   const [assignOrder, setAssignOrder] = useState<OrderCard | null>(null);
   const [subLine, setSubLine] = useState<PickLine | null>(null);
+  const [manualLine, setManualLine] = useState<PickLine | null>(null);
+  const [manualQty, setManualQty] = useState('');
+  const [manualReason, setManualReason] = useState('');
   const [subAlts, setSubAlts] = useState<Array<{ productId: string; skuCode: string; productName: string; sellingPrice: number; priceDiff: number; availableQty: number }>>([]);
   const [loadingAlts, setLoadingAlts] = useState(false);
   const [newOrderAlert, setNewOrderAlert] = useState<number>(0);
@@ -450,16 +453,11 @@ export function OrdersDispatchScreen({ token }: OrdersDispatchScreenProps) {
                   <TouchableOpacity
                     style={[sharedStyles.btnSecondary, busyId === l.id && sharedStyles.btnDisabled]}
                     disabled={busyId === l.id}
-                    onPress={() =>
-                      Alert.alert(
-                        'Manual Pack Verification',
-                        `Confirm you physically checked ${l.qtyOrdered} × ${l.skuCode} from bin ${l.locationCode ?? '-'}.`,
-                        [
-                          { text: 'Cancel', style: 'cancel' },
-                          { text: 'Yes, Counted', onPress: () => void scanPickLine(l, 'manual') },
-                        ],
-                      )
-                    }
+                    onPress={() => {
+                      setManualLine(l);
+                      setManualQty(String(l.qtyOrdered));
+                      setManualReason('');
+                    }}
                   >
                     <Text style={sharedStyles.btnSecondaryText}>Manual</Text>
                   </TouchableOpacity>
@@ -552,6 +550,65 @@ export function OrdersDispatchScreen({ token }: OrdersDispatchScreenProps) {
           }}
           onClose={() => setScanTarget(null)}
         />
+
+        <Modal visible={manualLine !== null} transparent animationType="slide" onRequestClose={() => setManualLine(null)}>
+          <View style={styles.modalBackdrop}>
+            <View style={styles.modalSheet}>
+              <View style={styles.rowBetween}>
+                <Text style={sharedStyles.sectionTitle}>Manual Count Verification</Text>
+                <TouchableOpacity onPress={() => setManualLine(null)}>
+                  <Ionicons name="close" size={22} color={colors.text} />
+                </TouchableOpacity>
+              </View>
+              {manualLine ? (
+                <>
+                  <Text style={[sharedStyles.muted, { marginBottom: 8 }]}>
+                    {manualLine.productName} ({manualLine.skuCode}) • Ordered: {manualLine.qtyOrdered} • Bin: {manualLine.locationCode ?? '-'}
+                  </Text>
+                  <TextInput
+                    style={sharedStyles.input}
+                    value={manualQty}
+                    onChangeText={setManualQty}
+                    keyboardType="number-pad"
+                    placeholder={`Actual qty found (1-${manualLine.qtyOrdered})`}
+                    placeholderTextColor={colors.textSubtle}
+                  />
+                  <TextInput
+                    style={sharedStyles.input}
+                    value={manualReason}
+                    onChangeText={setManualReason}
+                    placeholder="Reason (e.g. barcode damaged / short pick) *"
+                    placeholderTextColor={colors.textSubtle}
+                  />
+                  <View style={styles.lineActions}>
+                    <TouchableOpacity style={[sharedStyles.btnSecondary, { flex: 1 }]} onPress={() => setManualLine(null)}>
+                      <Text style={sharedStyles.btnSecondaryText}>Cancel</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      style={[sharedStyles.btnPrimary, { flex: 1 }]}
+                      onPress={() => {
+                        const q = Number(manualQty.trim());
+                        if (Number.isNaN(q) || q < 1 || q > manualLine.qtyOrdered) {
+                          setError(`Enter a valid quantity between 1 and ${manualLine.qtyOrdered}.`);
+                          return;
+                        }
+                        if (manualReason.trim().length < 3) {
+                          setError('Enter a manual verification reason (min 3 characters).');
+                          return;
+                        }
+                        const target = manualLine;
+                        setManualLine(null);
+                        void scanPickLine(target, 'manual', { qtyPicked: q, manualReason: manualReason.trim() });
+                      }}
+                    >
+                      <Text style={sharedStyles.btnPrimaryText}>Confirm Count</Text>
+                    </TouchableOpacity>
+                  </View>
+                </>
+              ) : null}
+            </View>
+          </View>
+        </Modal>
 
         <Modal visible={subLine !== null} transparent animationType="slide" onRequestClose={() => setSubLine(null)}>
           <View style={styles.modalBackdrop}>

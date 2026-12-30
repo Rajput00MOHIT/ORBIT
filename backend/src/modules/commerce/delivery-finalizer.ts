@@ -45,13 +45,15 @@ export async function finalizeOrderDelivery(
     warehouse_id: string;
     assigned_rider_id: string | null;
     status: string;
+    bag_count: number;
+    bags_scanned: number;
     payment_mode: string;
     payment_status: string;
     total_inr: string;
     cod_collected_inr: string | null;
   }>(
-    `SELECT id, warehouse_id, assigned_rider_id, status, payment_mode, payment_status,
-            total_inr::text, cod_collected_inr::text
+    `SELECT id, warehouse_id, assigned_rider_id, status, bag_count, bags_scanned,
+            payment_mode, payment_status, total_inr::text, cod_collected_inr::text
      FROM store_orders
      WHERE id = $1
      FOR UPDATE`,
@@ -83,11 +85,20 @@ export async function finalizeOrderDelivery(
     };
   }
 
-  if (!['out_for_delivery', 'ready_for_dispatch'].includes(order.status)) {
+  // BC05: Require completed handover (out_for_delivery) and all distinct bags scanned before ordinary delivery
+  if (order.status !== 'out_for_delivery') {
     throw new AppError({
       statusCode: 409,
       code: 'CONFLICT',
-      message: `Order in status '${order.status}' cannot be marked delivered.`,
+      message: `Order in status '${order.status}' cannot be delivered. Complete bag handover first.`,
+    });
+  }
+  const requiredBags = Math.max(1, Number(order.bag_count ?? 1));
+  if (Number(order.bags_scanned ?? 0) < requiredBags) {
+    throw new AppError({
+      statusCode: 409,
+      code: 'CONFLICT',
+      message: `Incomplete bag handover (${order.bags_scanned ?? 0}/${requiredBags} scanned). Scan all bags before delivery.`,
     });
   }
 

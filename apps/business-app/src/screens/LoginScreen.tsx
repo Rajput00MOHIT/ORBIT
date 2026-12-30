@@ -33,15 +33,15 @@ export function LoginScreen({
     setError(null);
     try {
       const data = await businessApi<{
-        token?: string;
-        accessToken?: string;
+        bearerToken?: string;
         user: { email: string; fullName: string; roles: string[] };
       }>('/api/v1/auth/login', {
         method: 'POST',
         body: { email: cleanEmail, password },
       });
-      const token = data.accessToken ?? data.token;
-      if (!token) throw new Error('Server did not return a session token.');
+      // BC01: Auth route returns bearerToken directly inside data envelope
+      const token = data.bearerToken;
+      if (!token) throw new Error('Server did not return a bearerToken session.');
       await onLoggedIn({
         token,
         email: data.user.email,

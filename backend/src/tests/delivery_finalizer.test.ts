@@ -7,6 +7,8 @@ interface FakeOrder {
   warehouse_id: string;
   assigned_rider_id: string | null;
   status: string;
+  bag_count: number;
+  bags_scanned: number;
   payment_mode: string;
   payment_status: string;
   total_inr: string;
@@ -102,6 +104,8 @@ describe('finalizeOrderDelivery (shared Store Floor + Rider canonical finalizer)
         warehouse_id: 'wh-1',
         assigned_rider_id: 'rider-1',
         status: 'out_for_delivery',
+        bag_count: 1,
+        bags_scanned: 1,
         payment_mode: 'cod',
         payment_status: 'cod_pending',
         total_inr: '200.00',
@@ -184,6 +188,8 @@ describe('finalizeOrderDelivery (shared Store Floor + Rider canonical finalizer)
         warehouse_id: 'wh-1',
         assigned_rider_id: 'rider-1',
         status: 'out_for_delivery',
+        bag_count: 1,
+        bags_scanned: 1,
         payment_mode: 'cod',
         payment_status: 'cod_pending',
         total_inr: '500.00',
@@ -220,6 +226,8 @@ describe('finalizeOrderDelivery (shared Store Floor + Rider canonical finalizer)
         warehouse_id: 'wh-1',
         assigned_rider_id: 'rider-1',
         status: 'out_for_delivery',
+        bag_count: 1,
+        bags_scanned: 1,
         payment_mode: 'prepaid',
         payment_status: 'paid',
         total_inr: '350.00',
@@ -242,5 +250,59 @@ describe('finalizeOrderDelivery (shared Store Floor + Rider canonical finalizer)
     expect(res.codCollectedInr).toBe(0);
     expect(res.shortfallInr).toBe(0);
     expect(state.riderCod).toBe(0);
+  });
+
+  it('BC05: rejects delivery from ready_for_dispatch or incomplete bag handover with zero stock/cash/settlement mutations', async () => {
+    const readyState = {
+      order: {
+        id: 'ord-4',
+        warehouse_id: 'wh-1',
+        assigned_rider_id: 'rider-1',
+        status: 'ready_for_dispatch',
+        bag_count: 2,
+        bags_scanned: 1,
+        payment_mode: 'cod',
+        payment_status: 'cod_pending',
+        total_inr: '200.00',
+        cod_collected_inr: null,
+      },
+      lines: [
+        {
+          id: 'ln-4',
+          client_id: 'cl-1',
+          product_id: 'sku-a',
+          location_id: 'loc-1',
+          batch_number: 'B1',
+          status: 'packed',
+          qty_ordered: 2,
+          qty_picked: 2,
+          qty_packed: 2,
+          unit_price_inr: '100.00',
+          commission_pct: '10.00',
+          commission_amount_inr: '20.00',
+        },
+      ],
+      balances: { 'sku-a': { on_hand_qty_base: 10, reserved_qty_base: 2 } },
+      settlements: [],
+      riderCod: 0,
+      events: [],
+    };
+    const tx = makeFakeTx(readyState);
+
+    await expect(
+      finalizeOrderDelivery(tx, { orderId: 'ord-4', actorType: 'staff', actorId: 'mgr-1', codCollectedInr: 200 }),
+    ).rejects.toThrow(/handover/i);
+    expect(readyState.balances['sku-a']).toEqual({ on_hand_qty_base: 10, reserved_qty_base: 2 });
+    expect(readyState.settlements).toHaveLength(0);
+    expect(readyState.riderCod).toBe(0);
+
+    readyState.order.status = 'out_for_delivery';
+    readyState.order.bags_scanned = 1;
+    await expect(
+      finalizeOrderDelivery(tx, { orderId: 'ord-4', actorType: 'rider', actorId: 'rider-1', codCollectedInr: 200 }),
+    ).rejects.toThrow(/bag handover/i);
+    expect(readyState.balances['sku-a']).toEqual({ on_hand_qty_base: 10, reserved_qty_base: 2 });
+    expect(readyState.settlements).toHaveLength(0);
+    expect(readyState.riderCod).toBe(0);
   });
 });

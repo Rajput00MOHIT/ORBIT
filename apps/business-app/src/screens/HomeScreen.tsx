@@ -11,10 +11,13 @@ interface ProfileData {
   status?: string;
 }
 
-interface SalesData {
-  totalOrders?: number;
-  grossRevenueInr?: number;
-  netPayableInr?: number;
+interface SalesResponse {
+  summary: {
+    totalUnits: number;
+    grossGmvInr: number;
+    commissionInr: number;
+  };
+  lines: Array<{ id: string; orderNumber: string }>;
 }
 
 export function HomeScreen({
@@ -25,9 +28,9 @@ export function HomeScreen({
   onNavigate: (tab: 'products' | 'stock' | 'orders' | 'more') => void;
 }) {
   const [profile, setProfile] = useState<ProfileData | null>(null);
-  const [sales, setSales] = useState<SalesData | null>(null);
-  const [expiryCount, setExpiryCount] = useState(0);
-  const [ordersCount, setOrdersCount] = useState(0);
+  const [sales, setSales] = useState<SalesResponse | null>(null);
+  const [expiryCount, setExpiryCount] = useState<number | null>(null);
+  const [orderCount, setOrderCount] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -36,17 +39,22 @@ export function HomeScreen({
     setError(null);
     try {
       const [prof, sl, exp, ord] = await Promise.all([
-        businessApi<ProfileData>('/api/v1/seller/profile', { token }).catch(() => null),
-        businessApi<SalesData>('/api/v1/seller/sales', { token }).catch(() => null),
-        businessApi<unknown[]>('/api/v1/seller/inventory/expiry', { token }).catch(() => []),
-        businessApi<unknown[]>('/api/v1/seller/orders', { token }).catch(() => []),
+        businessApi<ProfileData>('/api/v1/seller/profile', { token }),
+        businessApi<SalesResponse>('/api/v1/seller/sales', { token }),
+        businessApi<unknown[]>('/api/v1/seller/inventory/expiry', { token }),
+        businessApi<SalesResponse>('/api/v1/seller/orders', { token }),
       ]);
       setProfile(prof);
       setSales(sl);
       setExpiryCount(Array.isArray(exp) ? exp.length : 0);
-      setOrdersCount(Array.isArray(ord) ? ord.length : 0);
+      const uniqueOrders = new Set((ord.lines ?? []).map((l) => l.orderNumber));
+      setOrderCount(uniqueOrders.size);
     } catch (e) {
+      // BC04: Surface unavailable state instead of silently rendering ₹0
       setError(e instanceof Error ? e.message : 'Unable to load merchant overview.');
+      setSales(null);
+      setExpiryCount(null);
+      setOrderCount(null);
     } finally {
       setRefreshing(false);
     }
@@ -77,26 +85,30 @@ export function HomeScreen({
       <View style={s.grid}>
         <TouchableOpacity style={s.kpiCard} onPress={() => onNavigate('orders')}>
           <Ionicons name="receipt-outline" size={20} color={colors.primary} />
-          <Text style={s.kpiVal}>{ordersCount}</Text>
+          <Text style={s.kpiVal}>{orderCount === null ? '—' : orderCount}</Text>
           <Text style={sharedStyles.muted}>Seller Orders</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={s.kpiCard} onPress={() => onNavigate('stock')}>
-          <Ionicons name="alert-circle-outline" size={20} color={expiryCount > 0 ? colors.danger : colors.success} />
-          <Text style={s.kpiVal}>{expiryCount}</Text>
+          <Ionicons name="alert-circle-outline" size={20} color={(expiryCount ?? 0) > 0 ? colors.danger : colors.success} />
+          <Text style={s.kpiVal}>{expiryCount === null ? '—' : expiryCount}</Text>
           <Text style={sharedStyles.muted}>Expiry Alerts</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={s.kpiCard} onPress={() => onNavigate('more')}>
           <Ionicons name="cash-outline" size={20} color={colors.success} />
-          <Text style={s.kpiVal}>₹{Number(sales?.grossRevenueInr ?? 0).toFixed(0)}</Text>
-          <Text style={sharedStyles.muted}>Gross Sales</Text>
+          <Text style={s.kpiVal}>
+            {sales ? `₹${Number(sales.summary.grossGmvInr).toFixed(0)}` : '—'}
+          </Text>
+          <Text style={sharedStyles.muted}>Booked GMV</Text>
         </TouchableOpacity>
 
         <TouchableOpacity style={s.kpiCard} onPress={() => onNavigate('more')}>
           <Ionicons name="wallet-outline" size={20} color={colors.primaryDark} />
-          <Text style={s.kpiVal}>₹{Number(sales?.netPayableInr ?? 0).toFixed(0)}</Text>
-          <Text style={sharedStyles.muted}>Net Payable</Text>
+          <Text style={s.kpiVal}>
+            {sales ? `₹${Math.max(0, sales.summary.grossGmvInr - sales.summary.commissionInr).toFixed(0)}` : '—'}
+          </Text>
+          <Text style={sharedStyles.muted}>Est. Net (ex. comm.)</Text>
         </TouchableOpacity>
       </View>
 

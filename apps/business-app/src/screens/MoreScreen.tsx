@@ -14,8 +14,9 @@ interface TeamMember {
 
 interface SettlementRow {
   id: string;
+  settlementNumber?: string;
   status?: string;
-  netAmountInr?: number | string;
+  netPayoutInr: number;
 }
 
 export function MoreScreen({
@@ -74,7 +75,7 @@ export function MoreScreen({
         ) : (
           settlements.slice(0, 5).map((st) => (
             <Text key={st.id} style={sharedStyles.muted}>
-              #{st.id.slice(0, 8)} • ₹{Number(st.netAmountInr ?? 0).toFixed(2)} • {st.status ?? 'pending'}
+              {st.settlementNumber ?? `#${st.id.slice(0, 8)}`} • ₹{Number(st.netPayoutInr ?? 0).toFixed(2)} • {st.status ?? 'pending'}
             </Text>
           ))
         )}

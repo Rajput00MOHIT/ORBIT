@@ -24,6 +24,11 @@ interface SellerProduct {
   approvalStatus?: string;
 }
 
+interface CategoryOption {
+  id: string;
+  name: string;
+}
+
 export function ProductsScreen({ token }: { token: string }) {
   const [items, setItems] = useState<SellerProduct[]>([]);
   const [query, setQuery] = useState('');
@@ -37,14 +42,21 @@ export function ProductsScreen({ token }: { token: string }) {
   const [packSize, setPackSize] = useState('');
   const [mrp, setMrp] = useState('');
   const [sellingPrice, setSellingPrice] = useState('');
+  const [categories, setCategories] = useState<CategoryOption[]>([]);
+  const [categoryId, setCategoryId] = useState('');
+  const [catQuery, setCatQuery] = useState('');
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async () => {
     setRefreshing(true);
     setError(null);
     try {
-      const data = await businessApi<SellerProduct[]>('/api/v1/seller/products', { token });
+      const [data, cats] = await Promise.all([
+        businessApi<SellerProduct[]>('/api/v1/seller/products', { token }),
+        businessApi<CategoryOption[]>('/api/v1/categories', { token }).catch(() => []),
+      ]);
       setItems(Array.isArray(data) ? data : []);
+      if (Array.isArray(cats)) setCategories(cats);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load products.');
     } finally {
@@ -71,6 +83,11 @@ export function ProductsScreen({ token }: { token: string }) {
       setError('Product name and SKU code are required.');
       return;
     }
+    // BC02: Require scoped category selection (no raw UUID entry)
+    if (!categoryId) {
+      setError('Select a product category before saving.');
+      return;
+    }
     const mrpNum = Number(mrp || sellingPrice || 0);
     const spNum = Number(sellingPrice || mrp || 0);
     if (Number.isNaN(mrpNum) || Number.isNaN(spNum) || spNum <= 0 || spNum > mrpNum) {
@@ -86,6 +103,7 @@ export function ProductsScreen({ token }: { token: string }) {
         body: {
           name: name.trim(),
           skuCode: skuCode.trim().toUpperCase(),
+          categoryId,
           brand: brand.trim() || undefined,
           packSize: packSize.trim() || '1 unit',
           mrp: mrpNum,
@@ -100,6 +118,8 @@ export function ProductsScreen({ token }: { token: string }) {
       setPackSize('');
       setMrp('');
       setSellingPrice('');
+      setCategoryId('');
+      setCatQuery('');
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not create product.');
@@ -176,6 +196,26 @@ export function ProductsScreen({ token }: { token: string }) {
             <TextInput style={sharedStyles.input} value={skuCode} onChangeText={setSkuCode} placeholder="SKU Code *" autoCapitalize="characters" placeholderTextColor={colors.textSubtle} />
             <TextInput style={sharedStyles.input} value={brand} onChangeText={setBrand} placeholder="Brand" placeholderTextColor={colors.textSubtle} />
             <TextInput style={sharedStyles.input} value={packSize} onChangeText={setPackSize} placeholder="Pack Size (e.g. 500 g, 1 L)" placeholderTextColor={colors.textSubtle} />
+            <TextInput style={sharedStyles.input} value={catQuery} onChangeText={setCatQuery} placeholder="Search category *" placeholderTextColor={colors.textSubtle} />
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, marginBottom: 10 }}>
+              {categories
+                .filter((c) => !catQuery.trim() || c.name.toLowerCase().includes(catQuery.trim().toLowerCase()))
+                .slice(0, 12)
+                .map((c) => (
+                  <TouchableOpacity
+                    key={c.id}
+                    style={[
+                      categoryId === c.id ? sharedStyles.btnPrimary : sharedStyles.btnSecondary,
+                      { minHeight: 38, paddingVertical: 6, paddingHorizontal: 10 },
+                    ]}
+                    onPress={() => setCategoryId(c.id)}
+                  >
+                    <Text style={categoryId === c.id ? sharedStyles.btnPrimaryText : sharedStyles.btnSecondaryText}>
+                      {c.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+            </ScrollView>
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <TextInput style={[sharedStyles.input, { flex: 1 }]} value={mrp} onChangeText={setMrp} placeholder="MRP (₹) *" keyboardType="numeric" placeholderTextColor={colors.textSubtle} />
               <TextInput style={[sharedStyles.input, { flex: 1 }]} value={sellingPrice} onChangeText={setSellingPrice} placeholder="Sale Price (₹) *" keyboardType="numeric" placeholderTextColor={colors.textSubtle} />

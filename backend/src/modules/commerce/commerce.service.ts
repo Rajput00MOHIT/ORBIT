@@ -805,6 +805,18 @@ export class CommerceService {
       });
     }
 
+    // B1: Gate unsupported prepaid BEFORE opening transaction, inserting order, or reserving stock
+    const prepaidEnabled =
+      process.env.PREPAID_GATEWAY_ENABLED === 'true' ||
+      Boolean(process.env.PAYMENT_GATEWAY_KEY_ID?.trim() && process.env.PAYMENT_GATEWAY_KEY_SECRET?.trim());
+    if (input.paymentMode === 'prepaid' && !prepaidEnabled) {
+      throw new AppError({
+        statusCode: 400,
+        code: 'VALIDATION_ERROR',
+        message: 'Online prepaid payment is not enabled for this merchant yet. Please select Cash on Delivery (COD).',
+      });
+    }
+
     return withTransaction(pool, async (tx) => {
       // AC-4.05: Idempotency check
       const existingOrder = await tx.query<{
@@ -1037,18 +1049,6 @@ export class CommerceService {
           gatewayOrderId: null,
           idempotentReplay: false,
         };
-      }
-
-      // B1: Server-side prepaid gate — block unsupported prepaid orders before creating any order or hold
-      const prepaidEnabled =
-        process.env.PREPAID_GATEWAY_ENABLED === 'true' ||
-        Boolean(process.env.PAYMENT_GATEWAY_KEY_ID?.trim() && process.env.PAYMENT_GATEWAY_KEY_SECRET?.trim());
-      if (input.paymentMode === 'prepaid' && !prepaidEnabled) {
-        throw new AppError({
-          statusCode: 400,
-          code: 'VALIDATION_ERROR',
-          message: 'Online prepaid payment is not enabled for this merchant yet. Please select Cash on Delivery (COD).',
-        });
       }
 
       const gatewayOrderId = `order_rzp_${randomUUID().replace(/-/g, '').slice(0, 14)}`;

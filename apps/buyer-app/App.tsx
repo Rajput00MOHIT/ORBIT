@@ -871,20 +871,35 @@ function BuyerAppShell() {
             return null;
           }
 
+          const attemptScope = profile?.id ?? 'default';
           const attemptSig = JSON.stringify({
+            buyer: attemptScope,
             addressId: selectedAddressId,
             paymentMode,
             couponCode: couponCode || '',
             tipInr,
             items: cart.items.map((i) => [i.productId, i.qty]),
           });
-          if (!checkoutAttemptRef.current || checkoutAttemptRef.current.signature !== attemptSig) {
-            checkoutAttemptRef.current = {
-              signature: attemptSig,
-              key: `qc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
-            };
+          // B2: Load durable attempt from AsyncStorage so retries survive app kill/restart
+          let attempt = checkoutAttemptRef.current;
+          if (!attempt || attempt.signature !== attemptSig) {
+            const persisted = await localStore.getCheckoutAttempt(attemptScope);
+            if (persisted && persisted.signature === attemptSig) {
+              attempt = { signature: persisted.signature, key: persisted.key };
+            } else {
+              attempt = {
+                signature: attemptSig,
+                key: `qc-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+              };
+              await localStore.saveCheckoutAttempt(attemptScope, {
+                signature: attempt.signature,
+                key: attempt.key,
+                createdAt: new Date().toISOString(),
+              });
+            }
+            checkoutAttemptRef.current = attempt;
           }
-          const idempotencyKey = checkoutAttemptRef.current.key;
+          const idempotencyKey = attempt.key;
           const res = await apiRequest<{
             orderId: string;
             orderNumber: string;
@@ -919,13 +934,13 @@ function BuyerAppShell() {
                 'error',
               );
               const pendingDetail = await apiRequest<BuyerOrderDetail>(`/buyer/orders/${res.orderId}`, { token });
-              checkoutAttemptRef.current = null;
               await loadAccountData(token);
               return pendingDetail;
             }
           }
 
           checkoutAttemptRef.current = null;
+          await localStore.clearCheckoutAttempt(attemptScope);
           const detail = await apiRequest<BuyerOrderDetail>(`/buyer/orders/${res.orderId}`, { token });
           setLocalItems([]);
           setCouponCode('');

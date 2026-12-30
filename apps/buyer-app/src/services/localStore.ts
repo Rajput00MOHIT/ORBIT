@@ -231,4 +231,36 @@ export const localStore = {
     writePersist('reviews', { ...all, [productId]: updated });
     return updated;
   },
+
+  // B2: Scoped durable checkout attempt storage across app kill/restart (never shared across buyers)
+  async getCheckoutAttempt(
+    scopeId: string,
+  ): Promise<{ signature: string; key: string; createdAt: string } | null> {
+    try {
+      const raw = await AsyncStorage.getItem(storageKey(`checkout_attempt_${scopeId}`));
+      if (!raw) return null;
+      const parsed = JSON.parse(raw) as { signature?: string; key?: string; createdAt?: string };
+      if (!parsed.signature || !parsed.key || !parsed.createdAt) return null;
+      return { signature: parsed.signature, key: parsed.key, createdAt: parsed.createdAt };
+    } catch {
+      return null;
+    }
+  },
+  async saveCheckoutAttempt(
+    scopeId: string,
+    attempt: { signature: string; key: string; createdAt: string },
+  ): Promise<void> {
+    try {
+      await AsyncStorage.setItem(storageKey(`checkout_attempt_${scopeId}`), JSON.stringify(attempt));
+    } catch {
+      // Non-fatal fallback to in-memory ref
+    }
+  },
+  async clearCheckoutAttempt(scopeId: string): Promise<void> {
+    try {
+      await AsyncStorage.removeItem(storageKey(`checkout_attempt_${scopeId}`));
+    } catch {
+      // Ignore cleanup errors
+    }
+  },
 };

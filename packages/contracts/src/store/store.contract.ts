@@ -89,6 +89,9 @@ export const ScanPickLineSchema = z.object({
   scannedBatchNumber: z.string().trim().optional(),
   scannedEanOrSku: z.string().trim().optional(),
   qtyPicked: z.coerce.number().int().min(1),
+  verificationMethod: z.enum(['scan', 'manual']).default('scan'),
+  manualReason: z.string().trim().max(240).optional(),
+  shortReason: z.string().trim().max(240).optional(),
 });
 
 export const PackStoreOrderSchema = z.object({

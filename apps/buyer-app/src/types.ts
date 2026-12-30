@@ -75,6 +75,8 @@ export interface CartSummary {
     taxInr: number;
     grandTotalInr: number;
     minOrderValueInr: number;
+    freeDeliveryAboveInr?: number;
+    freeDeliveryRemainingInr?: number;
   };
   ageRestrictedPresent: boolean;
 }

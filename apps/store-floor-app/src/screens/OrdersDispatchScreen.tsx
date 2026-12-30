@@ -138,19 +138,25 @@ export function OrdersDispatchScreen({ token }: OrdersDispatchScreenProps) {
     }
   };
 
-  const scanPickLine = async (line: PickLine, mode: 'scan' | 'manual' = 'scan') => {
+  const scanPickLine = async (
+    line: PickLine,
+    mode: 'scan' | 'manual' = 'scan',
+    opts?: { qtyPicked?: number; manualReason?: string },
+  ) => {
     if (!activeOrder) return;
     // F1: Never silently fall back to expected bin/SKU in scan mode
     if (mode === 'scan') {
       if (line.locationCode && !scanBin.trim()) {
-        setError(`Scan bin "${line.locationCode}" first, or use "Manual Count".`);
+        setError(`Scan bin "${line.locationCode}" first, or use "Manual".`);
         return;
       }
       if (!scanSku.trim()) {
-        setError(`Scan SKU/barcode "${line.skuCode}" first, or use "Manual Count".`);
+        setError(`Scan SKU/barcode "${line.skuCode}" first, or use "Manual".`);
         return;
       }
     }
+    const qtyToPick = opts?.qtyPicked ?? line.qtyOrdered;
+    const reason = opts?.manualReason?.trim() || 'Manual shelf count verified';
     setBusyId(line.id);
     setError(null);
     try {
@@ -159,10 +165,13 @@ export function OrdersDispatchScreen({ token }: OrdersDispatchScreenProps) {
         token,
         body: {
           lineId: line.id,
-          scannedLocationCode: mode === 'scan' ? scanBin.trim() : line.locationCode || '',
+          scannedLocationCode: mode === 'scan' ? scanBin.trim() : line.locationCode || 'MANUAL',
           scannedEanOrSku: mode === 'scan' ? scanSku.trim() : line.skuCode,
           ...(scanBatch.trim() ? { scannedBatchNumber: scanBatch.trim() } : {}),
-          qtyPicked: line.qtyOrdered,
+          qtyPicked: qtyToPick,
+          verificationMethod: mode,
+          ...(mode === 'manual' ? { manualReason: reason } : {}),
+          ...(qtyToPick < line.qtyOrdered ? { shortReason: `Partial pick: ${qtyToPick}/${line.qtyOrdered}` } : {}),
         },
       });
       const updated = await storeApi<PickLine[]>(`/api/v1/store/pick-tasks/${activeOrder.id}`, { token });

@@ -255,8 +255,9 @@ export function registerCommerceRoutes(
         payment_mode: string;
         payment_status: string;
         total_inr: string;
+        cod_collected_inr: string | null;
       }>(
-        `SELECT id, order_number, buyer_id, status, payment_mode, payment_status, total_inr::text
+        `SELECT id, order_number, buyer_id, status, payment_mode, payment_status, total_inr::text, cod_collected_inr::text
          FROM store_orders
          WHERE id = $1
          FOR UPDATE`,
@@ -270,16 +271,31 @@ export function registerCommerceRoutes(
         throw new AppError({ statusCode: 409, code: 'CONFLICT', message: 'Partial refunds are available only for delivered or cancelled orders.' });
       }
 
-      // A2: Unpaid COD orders have no collected funds to refund
-      if (order.payment_mode === 'cod' && !['collected', 'paid'].includes(order.payment_status)) {
+      const orderTotal = Math.round(Number(order.total_inr) * 100) / 100;
+      let collectedCap = orderTotal;
+
+      // A2: Unpaid COD has ₹0 refundable; partially_collected COD caps at actual collected cash
+      if (order.payment_mode === 'cod') {
+        if (!['collected', 'paid', 'partially_collected'].includes(order.payment_status)) {
+          throw new AppError({
+            statusCode: 409,
+            code: 'CONFLICT',
+            message: 'No payment was collected for this COD order, so no refund is due.',
+          });
+        }
+        if (order.payment_status === 'partially_collected') {
+          collectedCap = Math.min(orderTotal, Math.max(0, Math.round(Number(order.cod_collected_inr ?? 0) * 100) / 100));
+        }
+      }
+      if (collectedCap <= 0) {
         throw new AppError({
           statusCode: 409,
           code: 'CONFLICT',
-          message: 'No payment was collected for this COD order, so no refund is due.',
+          message: 'No funds were collected on this order, so no refund is due.',
         });
       }
 
-      // A2: Check cumulative refunds already issued for this order
+      // A2: Check cumulative refunds already issued across wallet_ledger for this order
       const prevRes = await tx.query<{ refunded_total: string }>(
         `SELECT COALESCE(SUM(amount_inr), 0)::text AS refunded_total
          FROM wallet_ledger
@@ -287,8 +303,7 @@ export function registerCommerceRoutes(
         [buyerId, id],
       );
       const alreadyRefunded = Math.round(Number(prevRes.rows[0]?.refunded_total ?? 0) * 100) / 100;
-      const orderTotal = Math.round(Number(order.total_inr) * 100) / 100;
-      const remainingRefundable = Math.max(0, Math.round((orderTotal - alreadyRefunded) * 100) / 100);
+      const remainingRefundable = Math.max(0, Math.round((collectedCap - alreadyRefunded) * 100) / 100);
 
       if (remainingRefundable <= 0) {
         throw new AppError({

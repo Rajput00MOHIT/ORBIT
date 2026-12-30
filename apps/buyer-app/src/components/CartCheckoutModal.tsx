@@ -97,9 +97,10 @@ export function CartCheckoutModal({
   }, [allProducts, cart.items]);
 
   const itemTotal = cart.bill.itemTotalInr;
-  const freeThreshold = BRAND_CONFIG.freeDeliveryThresholdInr;
-  const freeRemaining = Math.max(0, freeThreshold - itemTotal);
-  const progressPct = Math.min(100, Math.round((itemTotal / freeThreshold) * 100));
+  const freeThreshold = cart.bill.freeDeliveryAboveInr ?? BRAND_CONFIG.freeDeliveryThresholdInr;
+  const freeRemaining =
+    cart.bill.freeDeliveryRemainingInr ?? Math.max(0, Math.round((freeThreshold - itemTotal) * 100) / 100);
+  const progressPct = freeThreshold > 0 ? Math.min(100, Math.round((itemTotal / freeThreshold) * 100)) : 100;
 
   async function handleCheckout() {
     if (!isAuthenticated) {

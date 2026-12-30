@@ -1602,6 +1602,9 @@ export class StoreService {
       scannedBatchNumber?: string | undefined;
       scannedEanOrSku?: string | undefined;
       qtyPicked: number;
+      verificationMethod?: 'scan' | 'manual' | undefined;
+      manualReason?: string | undefined;
+      shortReason?: string | undefined;
     },
   ) {
     const pool = this.requirePool();
@@ -1667,9 +1670,43 @@ export class StoreService {
         });
       }
 
+      const method = input.verificationMethod ?? 'scan';
+      if (input.qtyPicked < 1 || input.qtyPicked > line.qty_ordered) {
+        throw new AppError({
+          statusCode: 400,
+          code: 'VALIDATION_ERROR',
+          message: `Picked quantity must be between 1 and ${line.qty_ordered}.`,
+        });
+      }
+      if (method === 'manual' && (!input.manualReason || input.manualReason.trim().length < 3)) {
+        throw new AppError({
+          statusCode: 400,
+          code: 'VALIDATION_ERROR',
+          message: 'Manual count requires a reason (minimum 3 characters).',
+        });
+      }
+      const shortQty = Math.max(0, line.qty_ordered - input.qtyPicked);
+      const shortNote = shortQty > 0 ? input.shortReason?.trim() || `Partial pick: ${input.qtyPicked}/${line.qty_ordered}` : null;
+
       await tx.query(
-        `UPDATE store_order_lines SET qty_picked = $2, status = 'picked', updated_at = NOW() WHERE id = $1`,
-        [line.id, input.qtyPicked],
+        `UPDATE store_order_lines
+         SET qty_picked = $2,
+             status = 'picked',
+             short_pick_reason = COALESCE($3, short_pick_reason),
+             updated_at = NOW()
+         WHERE id = $1`,
+        [line.id, input.qtyPicked, shortNote],
+      );
+
+      await tx.query(
+        `INSERT INTO order_status_events (id, order_id, from_status, to_status, actor_type, actor_id, note)
+         VALUES ($1,$2,'picking','picking','staff',$3,$4)`,
+        [
+          randomUUID(),
+          orderId,
+          principal.userId,
+          `Line ${line.sku_code}: ${input.qtyPicked}/${line.qty_ordered} verified via ${method}${method === 'manual' ? ` (${input.manualReason!.trim()})` : ''}${shortQty > 0 ? ` • short ${shortQty}` : ''}`,
+        ],
       );
 
       // Check if all lines picked -> move order to packing
@@ -1684,7 +1721,15 @@ export class StoreService {
         storeOrderBus.emit(`store:${line.warehouse_id}`, { type: 'order.updated', orderId, status: 'packing' });
       }
 
-      return { orderId, lineId: line.id, status: 'picked', orderStatus: nextOrderStatus };
+      return {
+        orderId,
+        lineId: line.id,
+        status: 'picked',
+        qtyPicked: input.qtyPicked,
+        shortQty,
+        verificationMethod: method,
+        orderStatus: nextOrderStatus,
+      };
     });
   }
 
@@ -2013,13 +2058,47 @@ export class StoreService {
       if (!order.assigned_rider_id) {
         throw new AppError({ statusCode: 409, code: 'CONFLICT', message: 'Assign a rider before bag handover scan.' });
       }
-      if (bagNumber > order.bag_count) {
-        throw new AppError({ statusCode: 400, code: 'VALIDATION_ERROR', message: `Order only has ${order.bag_count} bag(s).` });
+      if (bagNumber < 1 || bagNumber > Math.max(1, order.bag_count)) {
+        throw new AppError({
+          statusCode: 400,
+          code: 'VALIDATION_ERROR',
+          message: `Order only has ${Math.max(1, order.bag_count)} bag(s).`,
+        });
       }
 
-      const scannedCount = Math.min(order.bag_count, order.bags_scanned + 1);
-      const allScanned = scannedCount >= order.bag_count;
+      // R1: Shared canonical bag receipt across Store Floor & Rider apps (prevents Bag #1 x2 => 2/2)
+      const bagNote = `Bag #${bagNumber} verified at rider handover`;
+      const dupBag = await tx.query<{ id: string }>(
+        `SELECT id FROM order_status_events
+         WHERE order_id = $1 AND note = $2
+         LIMIT 1`,
+        [orderId, bagNote],
+      );
+      if (dupBag.rows[0]) {
+        return {
+          orderId,
+          bagsScanned: order.bags_scanned,
+          bagCount: Math.max(1, order.bag_count),
+          duplicateBagIgnored: true,
+          status: order.status,
+        };
+      }
+
+      const distinctRes = await tx.query<{ cnt: string }>(
+        `SELECT COUNT(DISTINCT note)::text AS cnt
+         FROM order_status_events
+         WHERE order_id = $1 AND note LIKE 'Bag #% verified at rider handover'`,
+        [orderId],
+      );
+      const scannedCount = Math.min(Math.max(1, order.bag_count), Number(distinctRes.rows[0]?.cnt ?? 0) + 1);
+      const allScanned = scannedCount >= Math.max(1, order.bag_count);
       const nextStatus = allScanned ? 'out_for_delivery' : 'ready_for_dispatch';
+
+      await tx.query(
+        `INSERT INTO order_status_events (id, order_id, from_status, to_status, actor_type, actor_id, note)
+         VALUES ($1,$2,'ready_for_dispatch',$3,'staff',$4,$5)`,
+        [randomUUID(), orderId, nextStatus, principal.userId, bagNote],
+      );
 
       await tx.query(
         `UPDATE store_orders

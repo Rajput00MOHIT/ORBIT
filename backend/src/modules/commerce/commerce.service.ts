@@ -597,6 +597,8 @@ export class CommerceService {
         taxInr: 0,
         grandTotalInr,
         minOrderValueInr: fees.minOrderValueInr,
+        freeDeliveryAboveInr: fees.freeDeliveryAboveInr,
+        freeDeliveryRemainingInr: Math.max(0, Math.round((fees.freeDeliveryAboveInr - itemTotal) * 100) / 100),
       },
       ageRestrictedPresent,
     };

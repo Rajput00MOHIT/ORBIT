@@ -108,6 +108,16 @@ export function LocationModal({
             label={currentLabel}
             distanceKm={store?.distanceKm ?? null}
             etaMinutes={store?.slaMinutes ?? null}
+            height={220}
+            interactive
+            onSelectLocation={async (newLat, newLng) => {
+              setBusy(true);
+              try {
+                await onPickCoords(newLat, newLng, `${newLat.toFixed(4)}, ${newLng.toFixed(4)}`);
+              } finally {
+                setBusy(false);
+              }
+            }}
           />
 
           {/* GPS Button */}
@@ -165,17 +175,31 @@ export function LocationModal({
               </TouchableOpacity>
             ))}
 
-            {/* Quick Indore Preset */}
-            <TouchableOpacity
-              style={s.presetBtn}
-              onPress={async () => {
-                await onPickCoords(22.7533, 75.8937, 'Vijay Nagar, Indore, MP 452010', '452010');
-                onClose();
-              }}
-            >
-              <Ionicons name="pin" size={16} color={COLORS.success} />
-              <Text style={s.presetTxt}>Quick Select: Vijay Nagar, Indore (452010)</Text>
-            </TouchableOpacity>
+            {/* Indore Dark Store Zones */}
+            <Text style={{ fontSize: 11, fontWeight: '700', color: COLORS.textSecondary, marginTop: 10, marginBottom: 6 }}>
+              Indore Serviceable Zones
+            </Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
+              {[
+                { label: 'Vijay Nagar (452010)', lat: 22.7533, lng: 75.8937, pin: '452010', full: 'Vijay Nagar, Indore, MP 452010' },
+                { label: 'Palasia (452001)', lat: 22.7244, lng: 75.8839, pin: '452001', full: 'Old Palasia, Indore, MP 452001' },
+                { label: 'Bhawarkua (452014)', lat: 22.6889, lng: 75.8622, pin: '452014', full: 'Bhawarkua Square, Indore, MP 452014' },
+                { label: 'Sudama Nagar (452009)', lat: 22.6952, lng: 75.8336, pin: '452009', full: 'Sudama Nagar, Indore, MP 452009' },
+                { label: 'Rajwada (452002)', lat: 22.7196, lng: 75.8577, pin: '452002', full: 'Rajwada, Indore, MP 452002' },
+              ].map((z) => (
+                <TouchableOpacity
+                  key={z.pin}
+                  style={s.presetBtn}
+                  onPress={async () => {
+                    await onPickCoords(z.lat, z.lng, z.full, z.pin);
+                    onClose();
+                  }}
+                >
+                  <Ionicons name="pin" size={14} color={COLORS.success} />
+                  <Text style={s.presetTxt}>{z.label}</Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
           </View>
 
           {/* Saved Addresses */}

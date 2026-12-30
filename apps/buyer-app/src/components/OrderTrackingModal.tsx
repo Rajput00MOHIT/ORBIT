@@ -277,7 +277,7 @@ export function OrderTrackingModal({
                 <Text style={{ fontWeight: '800', fontSize: 12, color: COLORS.text }}>
                   TAX INVOICE • {BRAND_CONFIG.legalEntityName}
                 </Text>
-                <Text style={styles.muted}>Dark Store: DS-IDR-01 Vijay Nagar, Indore 452010</Text>
+                <Text style={styles.muted}>Dark Store: ORBIT Fulfilment Hub (Indore)</Text>
                 <Text style={styles.muted}>GSTIN: {BRAND_CONFIG.gstin} • FSSAI: {BRAND_CONFIG.fssaiLicense}</Text>
                 <Text style={styles.muted}>Item Total: ₹{order.bill.itemTotalInr} • Discount: -₹{order.bill.discountInr}</Text>
                 <Text style={styles.muted}>Delivery: ₹{order.bill.deliveryFeeInr} • Handling: ₹{order.bill.handlingFeeInr}</Text>
@@ -290,7 +290,7 @@ export function OrderTrackingModal({
                       message: [
                         `TAX INVOICE — ${BRAND_CONFIG.legalEntityName}`,
                         `Order: #${order.orderNumber}`,
-                        `Store: DS-IDR-01 Vijay Nagar, Indore 452010`,
+                        `Store: ORBIT Fulfilment Hub (Indore)`,
                         `GSTIN: ${BRAND_CONFIG.gstin}`,
                         `FSSAI Lic: ${BRAND_CONFIG.fssaiLicense}`,
                         ...order.lines.map((l) => `- ${l.name} x${l.qty}: ₹${l.unitPriceInr * l.qty}`),

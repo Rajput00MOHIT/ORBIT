@@ -9,7 +9,8 @@ declare module 'fastify' {
 import cors from '@fastify/cors';
 import { ZodError } from 'zod';
 import { loadConfig, type AppConfig } from './config/env.js';
-import { createPool, type DbPool } from './db/connection.js';
+import { type DbPool } from './db/connection.js';
+import { createDbRouter } from './db/router.js';
 import { createSessionMiddleware, type TestPrincipalResolver } from './middleware/auth.js';
 import { registerAuthRoutes } from './modules/auth/auth.routes.js';
 import { registerUserRoutes } from './modules/users/users.routes.js';
@@ -81,10 +82,11 @@ export async function buildApp(
     ? (options as BuildAppOptions).config
     : (options as Partial<AppConfig>);
   const config: AppConfig = { ...loadConfig(), ...customConfig };
-  const pool =
+  const db =
     isBuildOptions && (options as BuildAppOptions).pool !== undefined
-      ? (options as BuildAppOptions).pool!
-      : createPool(config);
+      ? createDbRouter(config, (options as BuildAppOptions).pool!)
+      : createDbRouter(config);
+  const pool = db.tx;
   const testPrincipalResolver = isBuildOptions
     ? (options as BuildAppOptions).testPrincipalResolver
     : undefined;
@@ -139,7 +141,7 @@ export async function buildApp(
     }
   });
 
-  app.addHook('onRequest', createSessionMiddleware(config, pool, testPrincipalResolver));
+  app.addHook('onRequest', createSessionMiddleware(config, db.auth, testPrincipalResolver));
 
   app.addHook('onSend', async (request, reply, payload) => {
     reply.header('x-request-id', request.id);
@@ -242,8 +244,8 @@ export async function buildApp(
     );
   });
 
-  registerHealthRoutes(app, config, pool);
-  registerAuthRoutes(app, config, pool);
+  registerHealthRoutes(app, config, pool, db);
+  registerAuthRoutes(app, config, db.auth);
   registerAdminRoutes(app, config, pool);
   registerMasterDataRoutes(app, config, pool);
   registerSellerRoutes(app, config, pool);
@@ -281,8 +283,8 @@ export async function buildApp(
   registerSupplierReturnRoutes(app, pool);
   registerGuidanceRoutes(app, pool);
   registerBuyersRoutes(app, pool);
-  registerCommerceRoutes(app, config, pool);
-  registerPaymentsRoutes(app, config, pool);
+  registerCommerceRoutes(app, config, db.tx, db.catalog, db.cache);
+  registerPaymentsRoutes(app, config, db.tx);
   registerRidersRoutes(app, pool);
 
   // 3PL-only modules switched off when FEATURE_3PL_MODULES=false (FR-0.10, AC-0.05)
@@ -309,6 +311,12 @@ export async function buildApp(
     });
     app.addHook('onClose', async () => {
       scheduler.stop();
+    });
+  }
+
+  if (!isBuildOptions || (options as BuildAppOptions).pool === undefined) {
+    app.addHook('onClose', async () => {
+      await db.close();
     });
   }
 

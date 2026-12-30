@@ -11,18 +11,69 @@ import {
 import { z } from 'zod';
 import type { AppConfig } from '../../config/env.js';
 import type { DbPool } from '../../db/connection.js';
+import type { ReadCache } from '../../db/router.js';
 import { requireRole } from '../../middleware/auth.js';
 import { GeoService } from '../geo/geo.service.js';
 import { buyerOrderBus, CommerceService } from './commerce.service.js';
 
-export function registerCommerceRoutes(app: FastifyInstance, config: AppConfig, pool: DbPool | null): void {
+export function registerCommerceRoutes(
+  app: FastifyInstance,
+  config: AppConfig,
+  pool: DbPool | null,
+  catalogPool?: DbPool | null,
+  cache?: ReadCache,
+): void {
   const jwtSecret = config.JWT_SECRET?.trim();
   if (config.NODE_ENV === 'production' && !jwtSecret) {
     throw new Error('JWT_SECRET must be configured in production.');
   }
+  const readPool = catalogPool !== undefined ? catalogPool : pool;
   const service = new CommerceService(pool, jwtSecret || 'orbit-dev-jwt-secret');
-  const geo = new GeoService(pool);
+  const readService = readPool === pool ? service : new CommerceService(readPool, jwtSecret || 'orbit-dev-jwt-secret');
+  const geo = new GeoService(readPool);
   const buyerGuard = requireRole(BUYER_ROLES);
+
+  app.get('/api/v1/buyer/stores', async (request) => {
+    const cacheKey = 'stores:active';
+    const cached = cache?.get<unknown[]>(cacheKey);
+    if (cached) {
+      return { success: true, data: cached, meta: { requestId: request.id, timestamp: new Date().toISOString(), cacheHit: true } };
+    }
+    if (!readPool) {
+      return { success: true, data: [], meta: { requestId: request.id, timestamp: new Date().toISOString() } };
+    }
+    const res = await readPool.query<{
+      id: string;
+      code: string;
+      name: string;
+      city: string;
+      postal_code: string | null;
+      lat: number | null;
+      lng: number | null;
+      service_radius_km: string | number | null;
+      service_pincodes: string[] | null;
+      sla_minutes: number;
+    }>(
+      `SELECT id, code, name, city, postal_code, lat, lng, service_radius_km, service_pincodes, sla_minutes
+       FROM warehouses
+       WHERE status = 'active' AND is_paused = false
+       ORDER BY code ASC`,
+    );
+    const data = res.rows.map((r) => ({
+      id: r.id,
+      code: r.code,
+      name: r.name,
+      city: r.city,
+      postalCode: r.postal_code,
+      lat: r.lat !== null ? Number(r.lat) : null,
+      lng: r.lng !== null ? Number(r.lng) : null,
+      serviceRadiusKm: r.service_radius_km !== null ? Number(r.service_radius_km) : null,
+      servicePincodes: Array.isArray(r.service_pincodes) ? r.service_pincodes : [],
+      slaMinutes: Number(r.sla_minutes),
+    }));
+    cache?.set(cacheKey, data, 30_000);
+    return { success: true, data, meta: { requestId: request.id, timestamp: new Date().toISOString() } };
+  });
 
   app.get('/api/v1/buyer/serviceability', async (request) => {
     const q = z
@@ -32,7 +83,13 @@ export function registerCommerceRoutes(app: FastifyInstance, config: AppConfig, 
         pincode: z.string().trim().optional(),
       })
       .parse(request.query);
-    const data = await service.getServiceability(q);
+    const cacheKey = `svc:${q.lat?.toFixed(3) ?? ''}:${q.lng?.toFixed(3) ?? ''}:${q.pincode ?? ''}`;
+    const cached = cache?.get<unknown>(cacheKey);
+    if (cached) {
+      return { success: true, data: cached, meta: { requestId: request.id, timestamp: new Date().toISOString(), cacheHit: true } };
+    }
+    const data = await readService.getServiceability(q);
+    cache?.set(cacheKey, data, 15_000);
     return { success: true, data, meta: { requestId: request.id, timestamp: new Date().toISOString() } };
   });
 
@@ -53,7 +110,15 @@ export function registerCommerceRoutes(app: FastifyInstance, config: AppConfig, 
   app.get('/api/v1/buyer/home', async (request) => {
     const q = z.object({ warehouseId: z.string().uuid() }).parse(request.query);
     const buyerId = request.principal?.buyerId;
-    const data = await service.getHome(q.warehouseId, buyerId);
+    const cacheKey = !buyerId ? `home:${q.warehouseId}` : null;
+    if (cacheKey) {
+      const cached = cache?.get<unknown>(cacheKey);
+      if (cached) {
+        return { success: true, data: cached, meta: { requestId: request.id, timestamp: new Date().toISOString(), cacheHit: true } };
+      }
+    }
+    const data = await readService.getHome(q.warehouseId, buyerId);
+    if (cacheKey) cache?.set(cacheKey, data, 20_000);
     return { success: true, data, meta: { requestId: request.id, timestamp: new Date().toISOString() } };
   });
 

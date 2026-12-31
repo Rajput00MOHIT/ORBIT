@@ -16,7 +16,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_ORBIT_MODE": "live"
+        "EXPO_PUBLIC_ORBIT_MODE": "live",
+        "EXPO_PUBLIC_API_URL": "https://orbit-api-0weg.onrender.com"
       },
       "environment": "preview"
     },
@@ -25,7 +26,8 @@
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_ORBIT_MODE": "live"
+        "EXPO_PUBLIC_ORBIT_MODE": "live",
+        "EXPO_PUBLIC_API_URL": "https://orbit-api-0weg.onrender.com"
       },
       "environment": "production"
     }

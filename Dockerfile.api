@@ -12,6 +12,7 @@ COPY scan-web/package.json ./scan-web/
 COPY apps/buyer-app/package.json ./apps/buyer-app/
 COPY apps/store-floor-app/package.json ./apps/store-floor-app/
 COPY apps/rider-app/package.json ./apps/rider-app/
+COPY apps/business-app/package.json ./apps/business-app/
 
 # --ignore-scripts skips downloading the local-only embedded-postgres binary in production Docker
 RUN npm ci --ignore-scripts

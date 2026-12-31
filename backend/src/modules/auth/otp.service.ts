@@ -50,6 +50,68 @@ function hashSecret(raw: string): string {
   return createHash('sha256').update(raw).digest('hex');
 }
 
+async function sendTwilioSms(params: {
+  accountSid?: string | undefined;
+  authToken?: string | undefined;
+  fromNumber?: string | undefined;
+  toNumber: string;
+  code: string;
+}): Promise<void> {
+  const accountSid = params.accountSid?.trim();
+  const authToken = params.authToken?.trim();
+  const fromNumber = params.fromNumber?.trim();
+
+  if (!accountSid || !authToken || !fromNumber) {
+    throw new AppError({
+      statusCode: 503,
+      code: 'SERVICE_UNAVAILABLE',
+      message: 'SMS OTP provider is not configured.',
+    });
+  }
+
+  const endpoint = `https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(accountSid)}/Messages.json`;
+  const basicAuth = Buffer.from(`${accountSid}:${authToken}`).toString('base64');
+  const body = new URLSearchParams({
+    To: params.toNumber,
+    From: fromNumber,
+    Body: `Your ORBIT verification code is ${params.code}. Valid for 5 minutes.`,
+  });
+
+  let response: Response;
+  try {
+    response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${basicAuth}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: body.toString(),
+    });
+  } catch {
+    throw new AppError({
+      statusCode: 502,
+      code: 'INTERNAL_ERROR',
+      message: 'Failed to reach SMS provider. Please try again.',
+    });
+  }
+
+  if (!response.ok) {
+    let providerCode: number | undefined;
+    try {
+      const errJson = (await response.json()) as { code?: unknown };
+      if (typeof errJson.code === 'number') providerCode = errJson.code;
+    } catch {
+      // ignore non-JSON error body
+    }
+    const suffix = providerCode !== undefined ? ` (code ${providerCode})` : '';
+    throw new AppError({
+      statusCode: 502,
+      code: 'INTERNAL_ERROR',
+      message: `SMS delivery failed${suffix}. Please verify the phone number and try again.`,
+    });
+  }
+}
+
 export class OtpAuthService {
   constructor(
     private readonly pool: DbPool | null,
@@ -98,12 +160,28 @@ export class OtpAuthService {
 
     const code = String(randomInt(100000, 1000000));
     const expiresAt = new Date(Date.now() + OTP_TTL_MS).toISOString();
+    const challengeId = randomUUID();
 
     await pool.query(
       `INSERT INTO otp_challenges (id, phone_hash, phone_masked, role, code_hash, expires_at, max_attempts)
        VALUES ($1, $2, $3, $4, $5, $6::timestamptz, 5)`,
-      [randomUUID(), phoneHash, maskPhone(phone), role, hashSecret(code), expiresAt],
+      [challengeId, phoneHash, maskPhone(phone), role, hashSecret(code), expiresAt],
     );
+
+    if (this.config.OTP_PROVIDER === 'sms') {
+      try {
+        await sendTwilioSms({
+          accountSid: this.config.TWILIO_ACCOUNT_SID,
+          authToken: this.config.TWILIO_AUTH_TOKEN,
+          fromNumber: this.config.TWILIO_FROM_NUMBER,
+          toNumber: phone,
+          code,
+        });
+      } catch (err) {
+        await pool.query(`DELETE FROM otp_challenges WHERE id = $1`, [challengeId]);
+        throw err;
+      }
+    }
 
     const exposeDevOtp =
       this.config.OTP_PROVIDER === 'dev' &&

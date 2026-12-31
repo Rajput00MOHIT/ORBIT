@@ -15,7 +15,7 @@
     },
     "android": {
       "package": "com.orbit.wkqc.business",
-      "versionCode": 1,
+      "versionCode": 2,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#171717"
@@ -46,6 +46,15 @@
       "eas": {
         "projectId": "ad36ae12-830d-41b6-a1ea-41362c220e70"
       }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 5000,
+      "url": "https://u.expo.dev/ad36ae12-830d-41b6-a1ea-41362c220e70"
     }
   }
 }

@@ -1,4 +1,5 @@
 import {target} from '../apiTarget';
+import {useAutoOtaUpdate} from '../useAutoOtaUpdate';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -18,6 +19,7 @@ import type { DeliveryOrder, RiderEarnings, RiderTab } from './src/types';
 const TOKEN_KEY = (target.mock ? 'mock_' : '') + 'orbit_rider_token';
 
 function RiderShell() {
+  useAutoOtaUpdate();
   const insets = useSafeAreaInsets();
   const [booting, setBooting] = useState(true);
   const [token, setToken] = useState<string | null>(null);

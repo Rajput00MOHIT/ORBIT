@@ -6,12 +6,14 @@
     "development": {
       "developmentClient": true,
       "distribution": "internal",
+      "channel": "development",
       "env": {
         "EXPO_PUBLIC_ORBIT_MODE": "mock"
       }
     },
     "preview": {
       "distribution": "internal",
+      "channel": "preview",
       "android": {
         "buildType": "apk"
       },
@@ -22,6 +24,7 @@
       "environment": "preview"
     },
     "production": {
+      "channel": "production",
       "android": {
         "buildType": "app-bundle"
       },

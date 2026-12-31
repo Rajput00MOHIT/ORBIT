@@ -1,4 +1,5 @@
 import {target} from '../apiTarget';
+import {useAutoOtaUpdate} from '../useAutoOtaUpdate';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -26,6 +27,7 @@ interface Session {
 type TabKey = 'home' | 'products' | 'stock' | 'orders' | 'more';
 
 function BusinessShell() {
+  useAutoOtaUpdate();
   const insets = useSafeAreaInsets();
   const [booting, setBooting] = useState(true);
   const [session, setSession] = useState<Session | null>(null);

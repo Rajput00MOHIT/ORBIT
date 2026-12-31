@@ -1,0 +1,59 @@
+name: EAS OTA Updates
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'apps/**'
+  workflow_dispatch:
+    inputs:
+      message:
+        description: 'OTA update message'
+        required: false
+        default: 'Auto OTA update from main'
+
+concurrency:
+  group: eas-ota-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish-ota:
+    name: Publish OTA (${{ matrix.app }})
+    runs-on: ubuntu-latest
+    if: ${{ env.EXPO_TOKEN != '' }}
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    strategy:
+      fail-fast: false
+      matrix:
+        app:
+          - buyer-app
+          - rider-app
+          - store-floor-app
+          - business-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Setup Expo and EAS CLI
+        uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Publish EAS Update to preview channel
+        working-directory: apps/${{ matrix.app }}
+        env:
+          EXPO_PUBLIC_ORBIT_MODE: live
+          EXPO_PUBLIC_API_URL: https://orbit-api-0weg.onrender.com
+        run: |
+          MSG="${{ github.event.inputs.message || github.event.head_commit.message }}"
+          eas update --channel preview --platform android --non-interactive --message "${MSG:0:120}"

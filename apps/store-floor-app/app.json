@@ -14,7 +14,7 @@
     },
     "android": {
       "package": "com.orbit.wkqc.storefloor",
-      "versionCode": 5,
+      "versionCode": 6,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#171717"
@@ -46,6 +46,15 @@
         "projectId": "cf51d764-b767-4046-90b7-bddccbf2255e"
       }
     },
-    "owner": "mohit1225"
+    "owner": "mohit1225",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "enabled": true,
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 5000,
+      "url": "https://u.expo.dev/cf51d764-b767-4046-90b7-bddccbf2255e"
+    }
   }
 }

@@ -1,4 +1,5 @@
 import {target} from '../apiTarget';
+import {useAutoOtaUpdate} from '../useAutoOtaUpdate';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -1074,6 +1075,7 @@ function BuyerAppShell() {
 }
 
 export default function App() {
+  useAutoOtaUpdate();
   return (
     <ErrorBoundary>
       <SafeAreaProvider>

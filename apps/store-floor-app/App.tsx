@@ -1,4 +1,5 @@
 import {target} from '../apiTarget';
+import {useAutoOtaUpdate} from '../useAutoOtaUpdate';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,6 +26,7 @@ const TABS: Array<{ key: FloorTab; label: string; icon: keyof typeof Ionicons.gl
 ];
 
 function StoreFloorShell() {
+  useAutoOtaUpdate();
   const insets = useSafeAreaInsets();
   const [booting, setBooting] = useState(true);
   const [token, setToken] = useState<string | null>(null);

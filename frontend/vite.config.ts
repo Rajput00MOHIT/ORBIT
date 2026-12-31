@@ -29,7 +29,7 @@ export default defineConfig(({ mode, command }) => {
           target:
             mode === 'mock'
               ? 'http://127.0.0.1:4100'
-              : process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:4001',
+              : process.env.VITE_API_PROXY_TARGET || 'http://127.0.0.1:4000',
           changeOrigin: true,
         },
       },

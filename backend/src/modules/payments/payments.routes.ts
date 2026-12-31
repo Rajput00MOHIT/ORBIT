@@ -44,8 +44,8 @@ export function registerPaymentsRoutes(app: FastifyInstance, config: AppConfig, 
 
   /** Sandbox/local test payment confirmation endpoint (disabled in production). */
   app.post('/api/v1/buyer/payments/confirm-test', { preHandler: buyerGuard }, async (request) => {
-    if (config.NODE_ENV === 'production') {
-      throw new AppError({ statusCode: 403, code: 'PERMISSION_DENIED', message: 'Test payment confirmation is disabled in production.' });
+    if (config.NODE_ENV !== 'test' || process.env.ORBIT_LOCAL_MOCK !== '1') {
+      throw new AppError({ statusCode: 403, code: 'PERMISSION_DENIED', message: 'Local mock API only.' });
     }
     const body = RazorpayTestConfirmSchema.parse(request.body);
     const data = await service.processRazorpayEvent({

@@ -97,7 +97,8 @@ export function CartCheckoutModal({
   }, [allProducts, cart.items]);
 
   const itemTotal = cart.bill.itemTotalInr;
-  const freeThreshold = cart.bill.freeDeliveryAboveInr ?? BRAND_CONFIG.freeDeliveryThresholdInr;
+  const quoted = cart.bill.freeDeliveryAboveInr != null;
+  const freeThreshold = cart.bill.freeDeliveryAboveInr ?? 0;
   const freeRemaining =
     cart.bill.freeDeliveryRemainingInr ?? Math.max(0, Math.round((freeThreshold - itemTotal) * 100) / 100);
   const progressPct = freeThreshold > 0 ? Math.min(100, Math.round((itemTotal / freeThreshold) * 100)) : 100;
@@ -249,7 +250,7 @@ export function CartCheckoutModal({
             ) : null}
 
             {/* Free Delivery Progress */}
-            <View style={s.freeBarCard}>
+            {quoted && <View style={s.freeBarCard}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 <Ionicons
                   name={freeRemaining === 0 ? 'checkmark-circle' : 'bicycle-outline'}
@@ -265,7 +266,7 @@ export function CartCheckoutModal({
               <View style={s.track}>
                 <View style={[s.fill, { width: `${progressPct}%`, backgroundColor: freeRemaining === 0 ? COLORS.success : COLORS.primary }]} />
               </View>
-            </View>
+            </View>}
 
             {cart.removedNotices.map((n, i) => (
               <View key={`rem-${i}`} style={styles.warnBox}>
@@ -342,7 +343,7 @@ export function CartCheckoutModal({
                   value={couponInput}
                   onChangeText={setCouponInput}
                   autoCapitalize="characters"
-                  placeholder="Enter code (INDORE50, WELCOME20)"
+                  placeholder="Enter coupon code"
                   placeholderTextColor={COLORS.textSecondary}
                 />
                 <TouchableOpacity
@@ -503,7 +504,7 @@ export function CartCheckoutModal({
               <Text style={s.secHead}>Payment Method</Text>
               {(
                 [
-                  ['COD', 'Cash on Delivery (Active Pilot Mode)', 'cash-outline', true],
+                  ['COD', 'Cash on Delivery', 'cash-outline', true],
                   ['UPI', 'UPI — Unavailable (Gateway Setup Pending)', 'flash-outline', false],
                   ['CARD', 'Credit / Debit Card — Unavailable', 'card-outline', false],
                   ['NETBANKING', 'Net Banking — Unavailable', 'business-outline', false],
@@ -537,6 +538,7 @@ export function CartCheckoutModal({
             <View style={styles.card}>
               <Text style={s.secHead}>Bill Details</Text>
               <BillLine label="Item Total" val={`₹${cart.bill.itemTotalInr}`} />
+              {quoted ? <>
               {cart.bill.discountInr > 0 ? (
                 <BillLine label="Coupon / Promo Discount" val={`-₹${cart.bill.discountInr}`} green />
               ) : null}
@@ -553,8 +555,9 @@ export function CartCheckoutModal({
               <BillLine label="Taxes & Charges" val={`₹${cart.bill.taxInr}`} />
               <View style={s.totalRow}>
                 <Text style={s.totalLabel}>To Pay</Text>
-                <Text style={s.totalVal}>₹{cart.bill.grandTotalInr + tipInr}</Text>
+                <Text style={s.totalVal}>₹{quoted ? cart.bill.grandTotalInr + tipInr : itemTotal}</Text>
               </View>
+              </> : <Text style={styles.muted}>Delivery fees and offers appear after your cart is verified.</Text>}
             </View>
 
             {payError ? (
@@ -570,9 +573,9 @@ export function CartCheckoutModal({
           <View style={s.footer}>
             <View>
               <Text style={{ fontSize: 18, fontWeight: '900', color: COLORS.text }}>
-                ₹{cart.bill.grandTotalInr + tipInr}
+                ₹{quoted ? cart.bill.grandTotalInr + tipInr : itemTotal}
               </Text>
-              <Text style={styles.muted}>{paymentMethod} • Total Payable</Text>
+              <Text style={styles.muted}>{quoted ? paymentMethod + ' • Total payable' : 'Item subtotal'}</Text>
             </View>
             <TouchableOpacity
               style={[styles.successBtn, { paddingHorizontal: 24 }]}
@@ -583,7 +586,7 @@ export function CartCheckoutModal({
                 <ActivityIndicator color="#FFFFFF" />
               ) : (
                 <Text style={styles.primaryBtnText}>
-                  {isAuthenticated ? 'Place Order' : 'Login to Checkout'}
+                  {isAuthenticated ? (quoted ? 'Place Order' : 'Refresh total') : 'Login to Checkout'}
                 </Text>
               )}
             </TouchableOpacity>

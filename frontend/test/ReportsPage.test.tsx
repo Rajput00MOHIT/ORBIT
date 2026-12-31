@@ -130,8 +130,8 @@ describe('WH-14 ReportsWorkspacePage', () => {
     vi.unstubAllGlobals();
   });
 
-  it.each(['store_manager', 'viewer'])('hides financial analytics and financial CSV from %s', async (role) => {
-    mockRoles = [role];
+  it('hides financial analytics and financial CSV from store_manager', async () => {
+    mockRoles = ['store_manager'];
     const fetchMock = setupFetchMock();
     renderReportsPage();
 

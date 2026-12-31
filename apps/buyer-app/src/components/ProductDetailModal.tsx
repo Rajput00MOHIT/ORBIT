@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Image,
   Modal,
@@ -13,11 +13,13 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { BRAND_CONFIG } from '../config/brand';
 import { ProductCard, VegBadge } from './ProductCard';
-import { localStore } from '../services/localStore';
+import { apiRequest } from '../api';
+import type { ProductReview } from '../services/localStore';
 import { COLORS, RADIUS, styles } from '../theme';
 import { ProductDetail, ProductItem } from '../types';
 
 export function ProductDetailModal({
+  token,
   visible,
   product,
   allProducts,
@@ -33,6 +35,7 @@ export function ProductDetailModal({
   onToggleWishlist,
   onReportIssue,
 }: {
+  token:string|null;
   visible: boolean;
   product: ProductDetail | ProductItem | null;
   allProducts: ProductItem[];
@@ -70,11 +73,16 @@ export function ProductDetailModal({
     return allProducts.filter((p) => p.id !== product.id && p.sellingPriceInr <= 120).slice(0, 5);
   }, [product, allProducts]);
 
-  const reviews = useMemo(() => {
-    if (!product) return [];
-    void reviewsTick;
-    return localStore.getProductReviews(product.id);
-  }, [product, reviewsTick]);
+  const [reviews,setReviews]=useState<ProductReview[]>([]);
+  const [reviewError,setReviewError]=useState('');
+  const [savingReview,setSavingReview]=useState(false);
+  useEffect(()=>{
+    let current=true;
+    if(!visible || !product)return;
+    setReviewError('');
+    apiRequest<ProductReview[]>(`/buyer/products/${product.id}/reviews`).then(rows=>{if(current)setReviews(rows)}).catch(()=>{if(current)setReviewError('Could not load reviews.')});
+    return ()=>{current=false};
+  },[visible, product?.id,reviewsTick]);
 
   if (!product) return null;
 
@@ -192,7 +200,7 @@ export function ProductDetailModal({
               <Text style={s.secTitle}>Product Highlights</Text>
               <Text style={s.desc}>
                 {detail.description ??
-                  `${product.brand ?? ''} ${product.name} (${product.packSize ?? ''}) stored in ${product.storageCondition} zone at our Vijay Nagar dark store for peak freshness.`}
+                  `${product.brand ?? ''} ${product.name} (${product.packSize ?? ''}) stored in ${product.storageCondition} zone at the store.`}
               </Text>
 
               <View style={s.specGrid}>
@@ -202,7 +210,7 @@ export function ProductDetailModal({
                 </View>
                 <View style={s.specItem}>
                   <Text style={s.specLabel}>Origin</Text>
-                  <Text style={s.specVal}>{detail.countryOfOrigin ?? 'India'}</Text>
+                  <Text style={s.specVal}>{detail.countryOfOrigin ?? 'Not provided'}</Text>
                 </View>
                 <View style={s.specItem}>
                   <Text style={s.specLabel}>Freshness</Text>
@@ -244,19 +252,11 @@ export function ProductDetailModal({
                   </View>
                   <View style={s.nutriRow}>
                     <Text style={styles.muted}>Manufacturer / Brand</Text>
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.text }}>{product.brand ?? BRAND_CONFIG.fullName}</Text>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.text }}>{product.brand ?? 'Not provided'}</Text>
                   </View>
                   <View style={s.nutriRow}>
                     <Text style={styles.muted}>Country of Origin</Text>
-                    <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.text }}>{detail.countryOfOrigin ?? 'India'}</Text>
-                  </View>
-                  <View style={s.nutriRow}>
-                    <Text style={styles.muted}>Seller FSSAI Lic. No.</Text>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: COLORS.text }}>{BRAND_CONFIG.fssaiLicense}</Text>
-                  </View>
-                  <View style={s.nutriRow}>
-                    <Text style={styles.muted}>Customer Care</Text>
-                    <Text style={{ fontSize: 11, fontWeight: '700', color: COLORS.text }}>{BRAND_CONFIG.supportEmail}</Text>
+                    <Text style={{ fontSize: 12, fontWeight: '700', color: COLORS.text }}>{detail.countryOfOrigin ?? 'Not provided'}</Text>
                   </View>
                 </View>
               </View>
@@ -294,7 +294,7 @@ export function ProductDetailModal({
             {/* Reviews */}
             <View style={s.infoCard}>
               <Text style={s.secTitle}>Customer Reviews</Text>
-              {reviews.length === 0 ? (
+              {reviewError ? <Text accessibilityRole="alert">{reviewError}</Text> : reviews.length === 0 ? (
                 <Text style={[styles.muted, { marginBottom: 6 }]}>No reviews yet — share your experience below.</Text>
               ) : (
                 reviews.slice(0, 3).map((r) => (
@@ -329,15 +329,16 @@ export function ProductDetailModal({
                 />
                 <TouchableOpacity
                   style={styles.secondaryBtn}
-                  onPress={() => {
-                    if (!reviewText.trim()) return;
-                    localStore.addProductReview(product.id, {
-                      author: 'You',
-                      rating: reviewStars,
-                      comment: reviewText.trim(),
-                    });
-                    setReviewText('');
-                    setReviewsTick((t) => t + 1);
+                  disabled={savingReview}
+                  onPress={async () => {
+                    if(!token){setReviewError('Sign in to post a review.');return;}
+                    if(reviewText.trim().length<2){setReviewError('Write at least two characters.');return;}
+                    setSavingReview(true);
+                    try {
+                      const rows=await apiRequest<ProductReview[]>(`/buyer/products/${product.id}/reviews`,{method:'POST',token,body:{rating:reviewStars,comment:reviewText.trim()}});
+                      setReviews(rows);setReviewText('');setReviewError('');setReviewsTick(t=>t+1);
+                    } catch(e){setReviewError(e instanceof Error?e.message:'Review not posted.');}
+                    finally{setSavingReview(false)}
                   }}
                 >
                   <Text style={styles.secondaryBtnText}>Post Review</Text>

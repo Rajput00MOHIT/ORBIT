@@ -15,9 +15,6 @@ import { ProductCard } from '../components/ProductCard';
 import { COLORS, RADIUS, styles } from '../theme';
 import { CategoryItem, ProductItem } from '../types';
 
-const TRENDING_SEARCHES = ['Milk', 'Onions', 'Paneer', 'Atta', 'Ratlami Sev', 'Cold Coffee', 'Ice Cream', 'USB-C Cable'];
-const POPULAR_BRANDS = ['Amul', 'Sanchi', 'Aashirvaad', 'Tata Sampann', 'Haldirams', 'Lays', 'boAt', 'Dove'];
-
 export function SearchModal({
   visible,
   initialQuery = '',
@@ -55,6 +52,8 @@ export function SearchModal({
   onSelectCategory: (catId: string) => void;
   remoteSearch: (q: string) => Promise<ProductItem[]>;
 }) {
+  const TRENDING_SEARCHES = allProducts.slice(0,8).map(p=>p.name);
+  const POPULAR_BRANDS = Array.from(new Set(allProducts.map(p=>p.brand).filter((v):v is string=>!!v))).slice(0,8);
   const [query, setQuery] = useState(initialQuery);
   const [sort, setSort] = useState<'rel' | 'asc' | 'desc'>('rel');
   const [loading, setLoading] = useState(false);
@@ -197,7 +196,7 @@ export function SearchModal({
               ) : null}
 
               <View style={s.block}>
-                <Text style={[styles.sectionTitle, { marginBottom: 10 }]}>Trending in Indore</Text>
+                <Text style={[styles.sectionTitle, { marginBottom: 10 }]}>Available at this store</Text>
                 <View style={s.chipRow}>
                   {TRENDING_SEARCHES.map((q) => (
                     <TouchableOpacity key={q} style={[s.chip, s.trendChip]} onPress={() => runQuery(q)}>
@@ -209,7 +208,7 @@ export function SearchModal({
               </View>
 
               <View style={s.block}>
-                <Text style={[styles.sectionTitle, { marginBottom: 10 }]}>Popular Brands</Text>
+                <Text style={[styles.sectionTitle, { marginBottom: 10 }]}>Available brands</Text>
                 <View style={s.chipRow}>
                   {POPULAR_BRANDS.map((b) => (
                     <TouchableOpacity key={b} style={s.chip} onPress={() => runQuery(b)}>

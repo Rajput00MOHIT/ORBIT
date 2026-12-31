@@ -783,6 +783,10 @@ export function registerStoreRoutes(
   });
 
   app.post('/api/v1/store/orders', { preHandler: opsGuard }, async (request) => {
+    if (config.NODE_ENV !== 'test' || process.env.ORBIT_LOCAL_MOCK !== '1') {
+      const { AppError } = await import('../../utils/errors.js');
+      throw new AppError({statusCode:403,code:'PERMISSION_DENIED',message:'Order simulation is only available on the local mock API.'});
+    }
     const body = PlaceDarkStoreOrderSchema.parse(request.body);
     const data = await service.placeDarkStoreOrder(request.principal!, body);
     return { success: true, data, meta: { requestId: request.id, timestamp: new Date().toISOString() } };

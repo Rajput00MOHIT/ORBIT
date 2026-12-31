@@ -156,7 +156,7 @@ describe('Products Workspace (Catalog, Detail, CSV Import)', () => {
       expect(screen.getByText('TEA-100')).toBeTruthy();
       expect(screen.getByText('Organic Green Tea 100g')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Create Product' })).toBeTruthy();
-      expect(screen.getByRole('button', { name: 'Import CSV' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Import Products' })).toBeTruthy();
     });
 
     // Search triggers API query
@@ -167,9 +167,9 @@ describe('Products Workspace (Catalog, Detail, CSV Import)', () => {
       expect(fetchMock.mock.calls.some((c) => String(c[0]).includes('search=TEA'))).toBe(true);
     });
 
-    // Viewer role hides Create Product and Import CSV
+    // Read-only floor role hides Create Product and Import Products
     cleanup();
-    mockRoles = ['viewer'];
+    mockRoles = ['store_picker_packer'];
     render(
       <ToastProvider>
         <MemoryRouter initialEntries={['/products']}>
@@ -184,7 +184,7 @@ describe('Products Workspace (Catalog, Detail, CSV Import)', () => {
       expect(screen.getByText('TEA-100')).toBeTruthy();
     });
     expect(screen.queryByRole('button', { name: 'Create Product' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Import CSV' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Import Products' })).toBeNull();
   });
 
   it('validates product creation form and surfaces API 409 conflicts', async () => {
@@ -509,13 +509,13 @@ describe('Products Workspace (Catalog, Detail, CSV Import)', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Import CSV' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Import Products' })).toBeTruthy();
     });
     const initialListCalls = productListCalls;
 
-    fireEvent.click(screen.getByRole('button', { name: 'Import CSV' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Import Products' }));
 
-    const fileInput = screen.getByLabelText(/CSV File/i) as HTMLInputElement;
+    const fileInput = screen.getByLabelText(/CSV or Excel File/i) as HTMLInputElement;
     const csvFile = new File(['skuCode,name\nNEW-1,New Item'], 'catalog.csv', { type: 'text/csv' });
     Object.defineProperty(csvFile, 'text', {
       value: async () => 'skuCode,name\nNEW-1,New Item',
@@ -531,7 +531,7 @@ describe('Products Workspace (Catalog, Detail, CSV Import)', () => {
     await waitFor(() => {
       expect(screen.getByText(/FEFO picking rule requires trackExpiry/i)).toBeTruthy();
     });
-    expect((screen.getByRole('button', { name: 'Commit Import' }) as HTMLButtonElement).disabled).toBe(
+    expect((screen.getByRole('button', { name: 'Confirm & Commit Import' }) as HTMLButtonElement).disabled).toBe(
       true,
     );
 
@@ -540,7 +540,7 @@ describe('Products Workspace (Catalog, Detail, CSV Import)', () => {
     await waitFor(() => {
       expect(screen.getByText(/Barcode also appears on other client\(s\): CLIENT-B/i)).toBeTruthy();
     });
-    const commitBtn = screen.getByRole('button', { name: 'Commit Import' }) as HTMLButtonElement;
+    const commitBtn = screen.getByRole('button', { name: 'Confirm & Commit Import' }) as HTMLButtonElement;
     expect(commitBtn.disabled).toBe(false);
     fireEvent.click(commitBtn);
 

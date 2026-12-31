@@ -63,7 +63,9 @@ describe('SearchableLookup (WMS-PLAT01)', () => {
       />,
     );
 
-    // Initial page 1 + resolved out-of-page value wh-150
+    // Open combobox dropdown to inspect initial page 1 + resolved out-of-page value wh-150
+    const combobox = screen.getByRole('combobox', { name: 'Warehouse' });
+    fireEvent.focus(combobox);
     await waitFor(() => {
       expect(screen.getByText('WH-01 — Alpha')).toBeInTheDocument();
       expect(screen.getByText('ZZ-BEYOND-100 — Deep Warehouse')).toBeInTheDocument();
@@ -78,8 +80,7 @@ describe('SearchableLookup (WMS-PLAT01)', () => {
     expect(screen.getAllByText('WH-02 — Beta')).toHaveLength(1);
 
     // Debounced server search finds record beyond page 1
-    const searchInput = screen.getByRole('searchbox', { name: 'Search Warehouse' });
-    fireEvent.change(searchInput, { target: { value: 'ZZ-BEYOND-100' } });
+    fireEvent.change(combobox, { target: { value: 'ZZ-BEYOND-100' } });
     await act(async () => {
       await new Promise((r) => setTimeout(r, 300));
     });
@@ -88,7 +89,7 @@ describe('SearchableLookup (WMS-PLAT01)', () => {
     });
 
     // Empty / no-match state
-    fireEvent.change(searchInput, { target: { value: 'NO_SUCH_MATCH' } });
+    fireEvent.change(combobox, { target: { value: 'NO_SUCH_MATCH' } });
     await waitFor(() => {
       expect(screen.getByText('No matches found')).toBeInTheDocument();
     });
@@ -116,6 +117,7 @@ describe('SearchableLookup (WMS-PLAT01)', () => {
       />,
     );
 
+    fireEvent.focus(screen.getByRole('combobox', { name: 'Client' }));
     await waitFor(() => {
       expect(screen.getByText('Network unavailable')).toBeInTheDocument();
     });

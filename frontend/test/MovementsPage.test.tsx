@@ -101,15 +101,25 @@ describe('Movements & Replenishment Workspace (WH-07)', () => {
   });
 
   it('renders tasks, handles API error + retry, and enforces role-based action visibility', async () => {
-    let calls = 0;
+    let taskCalls = 0;
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => {
-        calls += 1;
-        if (calls === 1) {
-          return jsonResponse({ success: false, error: { code: 'INTERNAL_ERROR', message: 'Load failed' } }, 500);
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/api/v1/warehouses')) {
+          return jsonResponse({
+            success: true,
+            data: { items: [{ id: WH_ID, code: 'WH-A', name: 'Main Warehouse' }], pagination: basePagination },
+          });
         }
-        return jsonResponse({ success: true, data: { items: [sampleTask], pagination: basePagination } });
+        if (url.includes('/api/v1/movements/tasks')) {
+          taskCalls += 1;
+          if (taskCalls === 1) {
+            return jsonResponse({ success: false, error: { code: 'INTERNAL_ERROR', message: 'Load failed' } }, 500);
+          }
+          return jsonResponse({ success: true, data: { items: [sampleTask], pagination: basePagination } });
+        }
+        return jsonResponse({ success: true, data: { items: [], pagination: basePagination } });
       }),
     );
 
@@ -127,9 +137,9 @@ describe('Movements & Replenishment Workspace (WH-07)', () => {
     expect(screen.getByRole('button', { name: '+ Create Movement Task' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Evaluate Replenishment' })).toBeTruthy();
 
-    // Viewer sees zero mutation actions
+    // finance_admin sees zero WH-07 mutation actions
     cleanup();
-    mockRoles = ['viewer'];
+    mockRoles = ['finance_admin'];
     render(
       <ToastProvider>
         <MemoryRouter>
@@ -142,7 +152,7 @@ describe('Movements & Replenishment Workspace (WH-07)', () => {
     expect(screen.queryByRole('button', { name: 'Evaluate Replenishment' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Ad-Hoc Transfer' })).toBeNull();
 
-    // picking_operator sees Ad-Hoc Transfer, not manager actions
+    // store_picker_packer sees Ad-Hoc Transfer, not manager actions
     cleanup();
     mockRoles = ['store_picker_packer'];
     render(
@@ -161,7 +171,14 @@ describe('Movements & Replenishment Workspace (WH-07)', () => {
   it('evaluates replenishment and displays reserve shortage alerts', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => {
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = String(input);
+        if (url.includes('/api/v1/warehouses')) {
+          return jsonResponse({
+            success: true,
+            data: { items: [{ id: WH_ID, code: 'WH-A', name: 'Main Warehouse' }], pagination: basePagination },
+          });
+        }
         if (url.includes('/replenishment/evaluate')) {
           return jsonResponse({
             success: true,
@@ -194,7 +211,9 @@ describe('Movements & Replenishment Workspace (WH-07)', () => {
     );
 
     await waitFor(() => expect(screen.getByText('RPL-001')).toBeTruthy());
-    fireEvent.change(screen.getByLabelText('Warehouse ID'), { target: { value: WH_ID } });
+    const whCombo = screen.getByRole('combobox', { name: 'Warehouse' });
+    fireEvent.focus(whCombo);
+    fireEvent.click(await screen.findByText('WH-A — Main Warehouse'));
     fireEvent.click(screen.getByRole('button', { name: 'Evaluate Replenishment' }));
     await waitFor(() => expect(screen.getByText('Replenishment Reserve Shortage Alerts')).toBeTruthy());
   });

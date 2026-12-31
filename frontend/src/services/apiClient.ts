@@ -4,7 +4,7 @@ import {
   type HealthCheckResponse,
 } from '@ops/contracts';
 
-const API_BASE_URL =
+const API_BASE_URL = (import.meta as unknown as {env?: { MODE?: string }}).env?.MODE === 'mock' ? '' :
   (import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_API_BASE_URL ??
   '';
 

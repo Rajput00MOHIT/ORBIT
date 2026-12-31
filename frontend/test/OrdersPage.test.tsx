@@ -175,8 +175,8 @@ describe('Order & Fulfillment Workspace (WH-08)', () => {
     expect(fetchMock).toHaveBeenCalled();
   });
 
-  it('hides Create Order and all mutation controls for read-only roles (viewer, finance_manager, warehouse_owner)', async () => {
-    for (const role of ['viewer', 'finance_admin', 'super_admin']) {
+  it('hides Create Order and all mutation controls for read-only roles (finance_admin)', async () => {
+    for (const role of ['finance_admin']) {
       mockRoles = [role];
       vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
         const url = String(input);
@@ -214,9 +214,9 @@ describe('Order & Fulfillment Workspace (WH-08)', () => {
     }
   });
 
-  it('enforces role-specific override approval (controller cannot approve; supervisor can non-self approve) and refreshes state after confirm', async () => {
+  it('enforces role-specific override approval (finance_admin cannot approve; store_manager can non-self approve) and refreshes state after confirm', async () => {
     let currentOrder = { ...sampleOrder };
-    mockRoles = ['store_manager'];
+    mockRoles = ['finance_admin'];
 
     vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
       const url = String(input);
@@ -246,15 +246,12 @@ describe('Order & Fulfillment Workspace (WH-08)', () => {
       </ToastProvider>,
     );
 
-    await waitFor(() => expect(screen.getByText('Confirm Order')).toBeTruthy());
-    // inventory_controller does NOT have WH08_APPROVE_ROLES
+    await waitFor(() => expect(screen.getByText('Order ORD-000001')).toBeTruthy());
+    // finance_admin does NOT have WH08_APPROVE_ROLES or WH08_MANAGE_ROLES
     expect(screen.queryByText('Approve Override')).toBeNull();
+    expect(screen.queryByText('Confirm Order')).toBeNull();
 
-    // Confirm transitions draft -> confirmed and refreshes detail to show Allocate Stock
-    fireEvent.click(screen.getByText('Confirm Order'));
-    await waitFor(() => expect(screen.getByText('Allocate Stock')).toBeTruthy());
-
-    // Switch to operations_supervisor (different user from requester) -> Approve Override appears
+    // Switch to store_manager (different user from requester) -> Confirm & Approve Override appear
     mockRoles = ['store_manager'];
     rerender(
       <ToastProvider>
@@ -265,13 +262,22 @@ describe('Order & Fulfillment Workspace (WH-08)', () => {
         </MemoryRouter>
       </ToastProvider>,
     );
-    await waitFor(() => expect(screen.getByText('Approve Override')).toBeTruthy());
+    await waitFor(() => expect(screen.getByText('Confirm Order')).toBeTruthy());
+    expect(screen.getByText('Approve Override')).toBeTruthy();
+
+    // Confirm transitions draft -> confirmed and refreshes detail to show Allocate Stock
+    fireEvent.click(screen.getByText('Confirm Order'));
+    await waitFor(() => expect(screen.getByText('Allocate Stock')).toBeTruthy());
   });
 
   it('displays error state with retry when API returns 403 or network error', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      jsonResponse({ success: false, error: { message: 'You do not have access to this warehouse.' } }, 403) as never,
-    );
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (input) => {
+      const url = String(input);
+      if (url.includes('/api/v1/orders')) {
+        return jsonResponse({ success: false, error: { message: 'You do not have access to this warehouse.' } }, 403) as never;
+      }
+      return jsonResponse({ success: true, data: { items: [], pagination: basePagination } }) as never;
+    });
 
     render(
       <ToastProvider>

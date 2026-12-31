@@ -615,6 +615,11 @@ export function AppShell({
                       : user.email}
                   </span>
                 </div>
+                {scopeLabel ? (
+                  <span className="ops-muted" style={{ fontSize: 11, whiteSpace: 'nowrap' }}>
+                    {scopeLabel}
+                  </span>
+                ) : null}
                 <Button
                   variant="ghost"
                   size="sm"

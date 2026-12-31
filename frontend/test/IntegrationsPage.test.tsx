@@ -135,7 +135,7 @@ describe('WH-15 IntegrationsWorkspacePage', () => {
     expect(await screen.findByText(/Target returned HTTP 502/i)).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Replay' }));
-    expect(await screen.findByText(/Replay Dead-Letter Event/i)).toBeTruthy();
+    expect(await screen.findByText(/Retry failed message/i)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Confirm Replay' }));
 
     await vi.waitFor(() => {

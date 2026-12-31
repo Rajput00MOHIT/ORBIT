@@ -1,11 +1,12 @@
-const LAN_FALLBACK_BASE = 'http://192.168.0.99:4001';
-const API_BASE = process.env.EXPO_PUBLIC_API_URL || LAN_FALLBACK_BASE;
+import {target, checkMode} from '../../apiTarget';
+const API_BASE = target.origin;
+
 
 export async function storeApi<T>(
   path: string,
   options: { method?: string; token?: string | null; body?: unknown } = {},
 ): Promise<T> {
-  const bases = API_BASE === LAN_FALLBACK_BASE ? [API_BASE] : [API_BASE, LAN_FALLBACK_BASE];
+  const bases = [API_BASE];
   let lastErr: Error | null = null;
 
   for (const base of bases) {
@@ -13,12 +14,13 @@ export async function storeApi<T>(
       const res = await fetch(`${base}${path}`, {
         method: options.method ?? 'GET',
         headers: {
-          'Content-Type': 'application/json',
+          ...(options.body !== undefined ? {'Content-Type': 'application/json'} : {}),
           'bypass-tunnel-reminder': 'true',
           ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
         },
         ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
       });
+      checkMode(res);
       const rawText = await res.text();
       let json: { success: boolean; data: T; error?: { message: string } };
       try {

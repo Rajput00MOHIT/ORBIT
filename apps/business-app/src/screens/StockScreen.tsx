@@ -96,7 +96,7 @@ export function StockScreen({ token }: { token: string }) {
         </View>
       ) : null}
 
-      {tab === 'stock' &&
+      {(lastSyncedAt || (!error && !refreshing)) && tab === 'stock' &&
         (stock.length === 0 ? (
           <View style={sharedStyles.card}>
             <Text style={sharedStyles.muted}>
@@ -117,7 +117,7 @@ export function StockScreen({ token }: { token: string }) {
           ))
         ))}
 
-      {tab === 'expiry' &&
+      {(lastSyncedAt || (!error && !refreshing)) && tab === 'expiry' &&
         (expiry.length === 0 ? (
           <View style={sharedStyles.card}>
             <Text style={sharedStyles.muted}>
@@ -136,7 +136,7 @@ export function StockScreen({ token }: { token: string }) {
           ))
         ))}
 
-      {tab === 'asn' &&
+      {(lastSyncedAt || (!error && !refreshing)) && tab === 'asn' &&
         (asns.length === 0 ? (
           <View style={sharedStyles.card}>
             <Text style={sharedStyles.muted}>

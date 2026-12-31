@@ -72,7 +72,7 @@ export function LoginScreen({
           style={sharedStyles.input}
           value={email}
           onChangeText={setEmail}
-          placeholder="Email (e.g. seller@ops.local)"
+          placeholder="Merchant email"
           placeholderTextColor={colors.textSubtle}
           autoCapitalize="none"
           keyboardType="email-address"

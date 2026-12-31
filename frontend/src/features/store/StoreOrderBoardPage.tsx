@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import { PickVerification, DeliveryVerification } from './OrderVerification.js';
 import { OrderSimulator } from './OrderSimulator.js';
 import { useCallback, useEffect, useState } from 'react';
 import {
@@ -22,14 +23,12 @@ import {
   acceptStoreOrder,
   assignStoreRider,
   cancelStoreOrder,
-  deliverStoreOrder,
   getStoreLiveAnalytics,
   getStoreOrderBoard,
   type StoreLiveAnalytics,
   listStoreRiders,
   packStoreOrder,
   pickupScanBag,
-  scanPickStoreLine,
   toggleDarkStorePause,
   type StoreOrderCard,
   type StoreRiderItem,
@@ -111,7 +110,7 @@ export function StoreOrderBoardPage() {
       breadcrumbs={[{ label: 'Dark Store Ops' }, { label: 'Live Order Board' }]}
       headerActions={
         <div className="wk-action-row">
-          {import.meta.env.DEV && activeStoreId && (
+          {import.meta.env.DEV && import.meta.env.MODE === 'mock' && activeStoreId && (
             <Button variant="secondary" onClick={() => setSimOpen(true)}>
               + Simulate Buyer Order
             </Button>
@@ -342,30 +341,7 @@ export function StoreOrderBoardPage() {
                         </div>
                       </div>
                       {ln.status === 'pending' && selectedOrder.status === 'picking' ? (
-                        <Button
-                          size="sm"
-                          variant="primary"
-                          onClick={async () => {
-                            try {
-                              await scanPickStoreLine(selectedOrder.id, {
-                                lineId: ln.id,
-                                scannedLocationCode: ln.locationCode ?? 'STAGE',
-                                ...(ln.batchNumber ? { scannedBatchNumber: ln.batchNumber } : {}),
-                                qtyPicked: ln.qtyOrdered,
-                              });
-                              pushToast({ tone: 'success', title: `Picked ${ln.skuCode}` });
-                              await load();
-                            } catch (err) {
-                              pushToast({
-                                tone: 'danger',
-                                title: 'Pick blocked',
-                                ...(err instanceof Error ? { description: err.message } : {}),
-                              });
-                            }
-                          }}
-                        >
-                          Scan Pick
-                        </Button>
+                        <PickVerification orderId={selectedOrder.id} line={ln} reload={load} />
                       ) : (
                         <StatusBadge tone="success">{ln.status}</StatusBadge>
                       )}
@@ -473,22 +449,7 @@ export function StoreOrderBoardPage() {
             ) : null}
 
             {selectedOrder.status === 'out_for_delivery' ? (
-              <Button
-                variant="primary"
-                onClick={async () => {
-                  await deliverStoreOrder(
-                    selectedOrder.id,
-                    selectedOrder.paymentMode === 'cod' ? selectedOrder.totalInr : undefined,
-                  );
-                  pushToast({
-                    tone: 'success',
-                    title: 'Order marked Delivered & settlement posted',
-                  });
-                  await load();
-                }}
-              >
-                Mark Delivered
-              </Button>
+              <DeliveryVerification key={selectedOrder.id} order={selectedOrder} reload={load} />
             ) : null}
 
             {selectedOrder.status !== 'delivered' && selectedOrder.status !== 'cancelled' ? (
@@ -507,7 +468,7 @@ export function StoreOrderBoardPage() {
         ) : null}
       </Drawer>
 
-      {import.meta.env.DEV && simOpen && activeStoreId && (
+      {import.meta.env.DEV && import.meta.env.MODE === 'mock' && simOpen && activeStoreId && (
         <OrderSimulator
           key={activeStoreId}
           activeStoreId={activeStoreId}

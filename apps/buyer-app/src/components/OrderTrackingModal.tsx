@@ -258,7 +258,7 @@ export function OrderTrackingModal({
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
               <Text style={s.secHead}>Order Summary ({order.lines.length} items)</Text>
               <TouchableOpacity onPress={() => setInvoiceOpen((v) => !v)}>
-                <Text style={styles.closeText}>{invoiceOpen ? 'Hide Invoice' : 'GST Invoice'}</Text>
+                <Text style={styles.closeText}>{invoiceOpen ? 'Hide summary' : 'Order summary'}</Text>
               </TouchableOpacity>
             </View>
             {order.lines.map((l) => (
@@ -275,30 +275,23 @@ export function OrderTrackingModal({
             {invoiceOpen ? (
               <View style={s.invoiceBox}>
                 <Text style={{ fontWeight: '800', fontSize: 12, color: COLORS.text }}>
-                  TAX INVOICE • {BRAND_CONFIG.legalEntityName}
+                  ORDER SUMMARY
                 </Text>
-                <Text style={styles.muted}>Dark Store: ORBIT Fulfilment Hub (Indore)</Text>
-                <Text style={styles.muted}>GSTIN: {BRAND_CONFIG.gstin} • FSSAI: {BRAND_CONFIG.fssaiLicense}</Text>
                 <Text style={styles.muted}>Item Total: ₹{order.bill.itemTotalInr} • Discount: -₹{order.bill.discountInr}</Text>
                 <Text style={styles.muted}>Delivery: ₹{order.bill.deliveryFeeInr} • Handling: ₹{order.bill.handlingFeeInr}</Text>
                 <Text style={styles.muted}>Payment: {order.paymentMode.toUpperCase()} ({order.paymentStatus.toUpperCase()})</Text>
-                <Text style={styles.muted}>{BRAND_CONFIG.grievanceOfficer}</Text>
                 <TouchableOpacity
                   style={[styles.secondaryBtn, { marginTop: 8, paddingVertical: 8 }]}
                   onPress={() =>
                     Share.share({
                       message: [
-                        `TAX INVOICE — ${BRAND_CONFIG.legalEntityName}`,
+                        `ORDER SUMMARY`,
                         `Order: #${order.orderNumber}`,
-                        `Store: ORBIT Fulfilment Hub (Indore)`,
-                        `GSTIN: ${BRAND_CONFIG.gstin}`,
-                        `FSSAI Lic: ${BRAND_CONFIG.fssaiLicense}`,
                         ...order.lines.map((l) => `- ${l.name} x${l.qty}: ₹${l.unitPriceInr * l.qty}`),
                         `Item Total: ₹${order.bill.itemTotalInr}`,
                         `Discount: -₹${order.bill.discountInr}`,
                         `Delivery: ₹${order.bill.deliveryFeeInr} | Handling: ₹${order.bill.handlingFeeInr}`,
-                        `Total Paid: ₹${order.bill.grandTotalInr} (${order.paymentMode} / ${order.paymentStatus})`,
-                        `Support: ${BRAND_CONFIG.supportEmail} | ${BRAND_CONFIG.supportPhone}`,
+                        `Order total: ₹${order.bill.grandTotalInr} (${order.paymentMode} / ${order.paymentStatus})`,
                       ].join('\n'),
                     })
                   }

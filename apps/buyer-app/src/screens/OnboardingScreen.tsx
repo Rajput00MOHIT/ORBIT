@@ -34,7 +34,7 @@ export function OnboardingScreen({
   onClose?: () => void;
 }) {
   const [stage, setStage] = useState<Stage>(initialStage);
-  const [phone, setPhone] = useState('9876543210');
+  const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [devOtp, setDevOtp] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(0);

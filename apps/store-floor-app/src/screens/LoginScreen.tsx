@@ -24,19 +24,14 @@ type AuthMode = 'pin' | 'password';
 
 export function LoginScreen({ onSuccess }: LoginScreenProps) {
   const [mode, setMode] = useState<AuthMode>('pin');
-  const [storeCode, setStoreCode] = useState('DS-IDR-01');
-  const [email, setEmail] = useState('indore.manager@ops.local');
+  const [storeCode, setStoreCode] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [pin, setPin] = useState('');
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const selectPreset = (code: string, presetEmail: string) => {
-    setStoreCode(code);
-    setEmail(presetEmail);
-    setError(null);
-  };
 
   const handleSubmit = async () => {
     setError(null);
@@ -71,7 +66,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
 
     const code = storeCode.trim();
     if (!code) {
-      setError('Enter your dark store code (e.g. DS-IDR-01).');
+      setError('Enter your dark store code.');
       return;
     }
     if (pin.trim().length < 4) {
@@ -148,7 +143,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
               <Text style={styles.label}>Store Code</Text>
               <TextInput
                 style={sharedStyles.input}
-                placeholder="e.g. DS-IDR-01"
+                placeholder="Store code"
                 placeholderTextColor={colors.textSubtle}
                 value={storeCode}
                 onChangeText={setStoreCode}
@@ -160,7 +155,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
           <Text style={styles.label}>Staff Email</Text>
           <TextInput
             style={sharedStyles.input}
-            placeholder="staff@ops.local"
+            placeholder="Staff email"
             placeholderTextColor={colors.textSubtle}
             value={email}
             onChangeText={setEmail}
@@ -173,7 +168,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
               <Text style={styles.label}>4–6 Digit PIN</Text>
               <TextInput
                 style={sharedStyles.input}
-                placeholder="Enter PIN (dev: 1234)"
+                placeholder="Enter PIN"
                 placeholderTextColor={colors.textSubtle}
                 value={pin}
                 onChangeText={setPin}
@@ -217,23 +212,6 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
           </TouchableOpacity>
         </View>
 
-        <View style={styles.presetCard}>
-          <Text style={styles.presetTitle}>Quick Dev Store Presets (PIN: 1234)</Text>
-          <View style={styles.presetRow}>
-            <TouchableOpacity style={styles.presetChip} onPress={() => selectPreset('DS-IDR-01', 'indore.manager@ops.local')}>
-              <Text style={styles.presetCode}>DS-IDR-01</Text>
-              <Text style={styles.presetSub}>Indore</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.presetChip} onPress={() => selectPreset('DS-BLR-01', 'manager@ops.local')}>
-              <Text style={styles.presetCode}>DS-BLR-01</Text>
-              <Text style={styles.presetSub}>Bengaluru</Text>
-            </TouchableOpacity>
-            <TouchableOpacity style={styles.presetChip} onPress={() => selectPreset('DS-BLR-01', 'picker@ops.local')}>
-              <Text style={styles.presetCode}>Picker</Text>
-              <Text style={styles.presetSub}>DS-BLR-01</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

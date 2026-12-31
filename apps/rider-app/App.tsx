@@ -1,3 +1,4 @@
+import {target} from '../apiTarget';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -14,7 +15,7 @@ import { enqueueOfflineAction, flushOfflineQueue } from './src/services/offlineQ
 import { colors } from './src/theme';
 import type { DeliveryOrder, RiderEarnings, RiderTab } from './src/types';
 
-const TOKEN_KEY = 'orbit_rider_token';
+const TOKEN_KEY = (target.mock ? 'mock_' : '') + 'orbit_rider_token';
 
 function RiderShell() {
   const insets = useSafeAreaInsets();

@@ -16,7 +16,7 @@ interface LocationState {
 interface PortalBrand {
   title: string;
   subtitle: string;
-  defaultEmail: string;
+
 }
 
 function detectPortalBrand(): PortalBrand {
@@ -29,27 +29,27 @@ function detectPortalBrand(): PortalBrand {
     return {
       title: 'Master Data Admin (Dark Store Builder)',
       subtitle: 'Create dark stores, categories, commissions & approve sellers.',
-      defaultEmail: 'mda@ops.local',
+
     };
   }
   if (envMode === 'store' || host.startsWith('dsms.') || host.startsWith('store.') || port === '5175') {
     return {
       title: 'DSMS — Dark Store Management System',
       subtitle: 'Live order board, dock receiving, FEFO picking, packing & rider dispatch.',
-      defaultEmail: 'manager@ops.local',
+
     };
   }
   if (envMode === 'seller' || host.startsWith('seller.') || port === '5176') {
     return {
       title: 'Seller Central Portal',
       subtitle: 'Manage product catalogue, dark store listings, ASNs & payouts.',
-      defaultEmail: 'seller@ops.local',
+
     };
   }
   return {
     title: 'Platform Super Admin Console',
     subtitle: 'Governance, store oversight, MDA provisioning & platform settings.',
-    defaultEmail: 'admin@ops.local',
+
   };
 }
 
@@ -59,8 +59,8 @@ export function LoginPage() {
   const state = (location.state ?? null) as LocationState | null;
   const portal = detectPortalBrand();
 
-  const [email, setEmail] = useState(portal.defaultEmail);
-  const [password, setPassword] = useState('OpsDev@2026!');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [totpCode, setTotpCode] = useState('');
   const [showTotpField, setShowTotpField] = useState(false);
   const [showPassword, setShowPassword] = useState(false);

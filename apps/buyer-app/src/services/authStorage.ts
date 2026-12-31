@@ -1,8 +1,9 @@
+import {target} from '../../../apiTarget';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
 
-const ACCESS_KEY = 'orbit_buyer_access_token';
-const REFRESH_KEY = 'orbit_buyer_refresh_token';
+const ACCESS_KEY = (target.mock ? 'mock_' : '') + 'orbit_buyer_access_token';
+const REFRESH_KEY = (target.mock ? 'mock_' : '') + 'orbit_buyer_refresh_token';
 
 export interface StoredTokens {
   accessToken: string;

@@ -1,3 +1,4 @@
+import {target} from '../apiTarget';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
@@ -13,7 +14,7 @@ import { OrdersScreen } from './src/screens/OrdersScreen';
 import { MoreScreen } from './src/screens/MoreScreen';
 import { colors } from './src/theme';
 
-const SESSION_KEY = 'orbit_business_session_v1';
+const SESSION_KEY = (target.mock ? 'mock_' : '') + 'orbit_business_session_v1';
 
 interface Session {
   token: string;

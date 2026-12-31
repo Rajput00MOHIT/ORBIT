@@ -111,7 +111,7 @@ describe('AuthFlow', () => {
     renderTestApp(['/warehouses']);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Sign in to Warehouse Kinetics' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Platform Super Admin Console' })).toBeTruthy();
     });
 
     fireEvent.change(screen.getByLabelText(/Email address/i), {
@@ -185,16 +185,16 @@ describe('AuthFlow', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Sign in to Warehouse Kinetics' })).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Platform Super Admin Console' })).toBeTruthy();
     });
   });
 
   it('hides unauthorized navigation and write actions based on role', async () => {
-    const viewerUser: AuthUser = {
+    const pickerUser: AuthUser = {
       id: '44444444-4444-4444-8444-444444444444',
-      email: 'viewer@ops.local',
-      fullName: 'Read-Only Viewer',
-      roles: ['viewer'],
+      email: 'picker@ops.local',
+      fullName: 'Store Picker',
+      roles: ['store_picker_packer'],
       hasGlobalWarehouseAccess: true,
       warehouseIds: [],
     };
@@ -205,37 +205,37 @@ describe('AuthFlow', () => {
         return jsonResponse({
           success: true,
           data: {
-            user: viewerUser,
+            user: pickerUser,
             csrfToken: 'csrf-view-789',
             expiresAt: '2026-11-26T00:00:00.000Z',
           },
         });
       }
-      if (url.includes('/api/v1/clients')) {
+      if (url.includes('/api/v1/warehouses')) {
         return jsonResponse(emptyPageData());
       }
       return jsonResponse({ success: true, data: {} });
     });
     vi.stubGlobal('fetch', fetchMock);
 
-    renderTestApp(['/clients']);
+    renderTestApp(['/warehouses']);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Clients & Contracts' })).toBeTruthy();
-      expect(screen.getByText('Read-Only Viewer')).toBeTruthy();
+      expect(screen.getByRole('heading', { name: 'Warehouses' })).toBeTruthy();
+      expect(screen.getByText('Store Picker')).toBeTruthy();
     });
 
-    // Viewer has read access to both modules, but no WH-02 write access
-    expect(screen.getByRole('link', { name: /Warehouses/i })).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Create Client' })).toBeNull();
+    // Picker has read access to Dark Store Ops, but no Admin or Warehouse write access
+    expect(screen.queryByText('Super Admin')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Create Warehouse' })).toBeNull();
   });
 
-  it('hides WH-01 navigation for finance_manager and shows Access denied on /warehouses', async () => {
-    const financeUser: AuthUser = {
+  it('hides WH-02 client access for store_picker_packer and shows Access denied on /clients', async () => {
+    const pickerUser: AuthUser = {
       id: '55555555-5555-4555-8555-555555555555',
-      email: 'finance@ops.local',
-      fullName: 'Finance Lead',
-      roles: ['finance_admin'],
+      email: 'picker@ops.local',
+      fullName: 'Store Picker',
+      roles: ['store_picker_packer'],
       hasGlobalWarehouseAccess: false,
       warehouseIds: [],
     };
@@ -246,31 +246,17 @@ describe('AuthFlow', () => {
         return jsonResponse({
           success: true,
           data: {
-            user: financeUser,
+            user: pickerUser,
             csrfToken: 'csrf-fin-789',
             expiresAt: '2026-11-26T00:00:00.000Z',
           },
         });
-      }
-      if (url.includes('/api/v1/clients')) {
-        return jsonResponse(emptyPageData());
       }
       return jsonResponse({ success: true, data: {} });
     });
     vi.stubGlobal('fetch', fetchMock);
 
     renderTestApp(['/clients']);
-
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Clients & Contracts' })).toBeTruthy();
-      expect(screen.getByText('Finance Lead')).toBeTruthy();
-    });
-
-    expect(screen.queryByText('Warehouse & Location Management')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Create Client' })).toBeTruthy();
-
-    cleanup();
-    renderTestApp(['/warehouses']);
 
     await waitFor(() => {
       expect(screen.getByText('Access denied')).toBeTruthy();

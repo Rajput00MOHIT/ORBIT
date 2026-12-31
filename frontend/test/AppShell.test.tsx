@@ -43,9 +43,9 @@ describe('AppShell', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Warehouses' })).toBeTruthy();
-    expect(screen.getAllByText('Warehouse & Location Management').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText('Client & Contract Management')).toBeTruthy();
-    expect(screen.getByText('Warehouse: WH-BLR-01')).toBeTruthy();
+    expect(screen.getByText('Super Admin')).toBeTruthy();
+    expect(screen.getByText('Master Data Admin')).toBeTruthy();
+    expect(screen.getByText('Dark Store Ops')).toBeTruthy();
     expect(screen.getByText('Platform Admin')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
     expect(screen.getByText('Content Area')).toBeTruthy();
@@ -64,9 +64,9 @@ describe('AppShell', () => {
         <DashboardPage />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('heading', { name: 'Operations Dashboard' })).toBeTruthy();
-    expect(screen.getAllByText('Master Data & Setup').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getAllByText('Warehouse & Location Management').length).toBeGreaterThanOrEqual(1);
-    expect(screen.getAllByText('Client & Contract Management').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('heading', { name: 'Home' })).toBeTruthy();
+    expect(screen.getAllByText('Super Admin').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Master Data Admin').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Dark Store Ops').length).toBeGreaterThanOrEqual(1);
   });
 });

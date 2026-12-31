@@ -501,3 +501,5 @@
 .font-semibold { font-weight: 600; }
 .text-slate-500 { color: var(--color-text-secondary); }
 .text-slate-900 { color: var(--color-text-primary); }
+
+.orbit-sandbox { background: #102445; color: #fff; padding: 6px; text-align: center; font-size: 13px; }

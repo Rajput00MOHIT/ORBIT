@@ -1,3 +1,4 @@
+import {target} from '../apiTarget';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,9 +13,9 @@ import { ReceiveScreen } from './src/screens/ReceiveScreen';
 import { colors } from './src/theme';
 import type { FloorTab, StaffUser } from './src/types';
 
-const TOKEN_KEY = 'orbit_store_floor_token';
-const USER_KEY = 'orbit_store_floor_user';
-const STORE_KEY = 'orbit_store_floor_code';
+const TOKEN_KEY = (target.mock ? 'mock_' : '') + 'orbit_store_floor_token';
+const USER_KEY = (target.mock ? 'mock_' : '') + 'orbit_store_floor_user';
+const STORE_KEY = (target.mock ? 'mock_' : '') + 'orbit_store_floor_code';
 
 const TABS: Array<{ key: FloorTab; label: string; icon: keyof typeof Ionicons.glyphMap; activeIcon: keyof typeof Ionicons.glyphMap }> = [
   { key: 'receive', label: 'Receive', icon: 'download-outline', activeIcon: 'download' },

@@ -826,9 +826,8 @@ export class CommerceService {
     }
 
     // B1: Gate unsupported prepaid BEFORE opening transaction, inserting order, or reserving stock
-    const prepaidEnabled =
-      process.env.PREPAID_GATEWAY_ENABLED === 'true' ||
-      Boolean(process.env.PAYMENT_GATEWAY_KEY_ID?.trim() && process.env.PAYMENT_GATEWAY_KEY_SECRET?.trim());
+    // This implementation generates synthetic provider IDs. Never enable it with real keys.
+    const prepaidEnabled = process.env.NODE_ENV === 'test' && process.env.ORBIT_LOCAL_MOCK === '1' && process.env.PREPAID_GATEWAY_ENABLED === 'true';
     if (input.paymentMode === 'prepaid' && !prepaidEnabled) {
       throw new AppError({
         statusCode: 400,

@@ -41,7 +41,7 @@ export function OrdersScreen({
         <EmptyState
           icon="receipt-outline"
           title="Sign in to view your orders"
-          subtitle="Track live deliveries, download invoices, and reorder your favorites in one tap."
+          subtitle="Track live deliveries, view order summaries, and reorder your favorites in one tap."
           actionLabel="Login with Mobile OTP"
           onAction={onRequireLogin}
         />

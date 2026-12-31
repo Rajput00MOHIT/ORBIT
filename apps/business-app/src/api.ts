@@ -1,6 +1,6 @@
-export const API_BASE_URL = (
-  process.env.EXPO_PUBLIC_API_URL || 'https://orbit-api-0weg.onrender.com'
-).replace(/\/$/, '');
+import {target, checkMode} from '../../apiTarget';
+export const API_BASE_URL = target.origin;
+
 
 export interface ApiEnvelope<T> {
   success: boolean;
@@ -32,6 +32,7 @@ export async function businessApi<T>(
     ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
   });
 
+  checkMode(res);
   const text = await res.text();
   let parsed: ApiEnvelope<T> | null = null;
   try {

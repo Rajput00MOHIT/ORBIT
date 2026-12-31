@@ -7,7 +7,7 @@
       "developmentClient": true,
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "http://192.168.0.99:4001"
+        "EXPO_PUBLIC_ORBIT_MODE": "mock"
       }
     },
     "preview": {
@@ -16,16 +16,18 @@
         "buildType": "apk"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://orbit-api-0weg.onrender.com"
-      }
+        "EXPO_PUBLIC_ORBIT_MODE": "live"
+      },
+      "environment": "preview"
     },
     "production": {
       "android": {
         "buildType": "app-bundle"
       },
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://orbit-api-0weg.onrender.com"
-      }
+        "EXPO_PUBLIC_ORBIT_MODE": "live"
+      },
+      "environment": "production"
     }
   },
   "submit": {

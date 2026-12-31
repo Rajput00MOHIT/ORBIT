@@ -29,14 +29,13 @@ type SubView =
   | 'wishlist'
   | 'wallet'
   | 'rewards'
-  | 'membership'
   | 'coupons'
   | 'support'
   | 'settings';
 
 const FAQS = [
-  { q: 'How is delivery ETA calculated?', a: 'ETA is dynamically calculated from the real haversine distance between your selected location and our nearest active dark store (DS-IDR-01 Vijay Nagar).' },
-  { q: 'What is the free delivery threshold?', a: `Orders above ₹${BRAND_CONFIG.freeDeliveryThresholdInr} qualify for free delivery.` },
+  { q: 'How is delivery ETA calculated?', a: 'ETA is dynamically calculated from the real haversine distance between your selected location and our nearest active dark store.' },
+  { q: 'What is the free delivery threshold?', a: `Your cart shows the current delivery fee and any free delivery offer for your store.` },
   { q: 'How do refunds work for cancelled orders?', a: 'Wallet refunds are instant. UPI/Card refunds settle to your original payment method within 2–4 business days.' },
   { q: 'What if an item is missing or damaged?', a: 'Open Orders -> View Details -> Report an Issue within 48 hours of delivery for instant review.' },
 ];
@@ -48,7 +47,6 @@ export function AccountScreen({
   addresses,
   wishlist,
   loyaltyPoints,
-  membershipActive,
   supportTickets,
   coupons,
   qtyFor,
@@ -63,7 +61,6 @@ export function AccountScreen({
   onInc,
   onDec,
   onToggleWishlist,
-  onToggleMembership,
   onCreateTicket,
   onDeleteAccount,
   onLogout,
@@ -75,7 +72,6 @@ export function AccountScreen({
   addresses: BuyerAddress[];
   wishlist: ProductItem[];
   loyaltyPoints: number;
-  membershipActive: boolean;
   supportTickets: SupportTicket[];
   coupons: CouponOffer[];
   qtyFor: (id: string) => number;
@@ -90,8 +86,7 @@ export function AccountScreen({
   onInc: (p: ProductItem) => void;
   onDec: (p: ProductItem) => void;
   onToggleWishlist: (p: ProductItem) => void;
-  onToggleMembership: (active: boolean) => void;
-  onCreateTicket: (category: string, subject: string, description: string) => void;
+  onCreateTicket: (category: string, subject: string, description: string) => Promise<boolean>;
   onDeleteAccount: () => Promise<void>;
   onLogout: () => void;
   onCopyCoupon: (code: string) => void;
@@ -121,11 +116,6 @@ export function AccountScreen({
           <Text style={styles.muted}>
             {isAuthenticated ? profile?.phoneMasked : 'Sign in for wallet, rewards & saved addresses'}
           </Text>
-          {membershipActive ? (
-            <View style={s.passBadge}>
-              <Text style={s.passTxt}>ORBIT PASS ACTIVE</Text>
-            </View>
-          ) : null}
         </View>
         {isAuthenticated ? (
           <TouchableOpacity
@@ -172,7 +162,6 @@ export function AccountScreen({
         <MenuRow icon="wallet-outline" label="Wallet & Transaction History" onPress={() => setSub('wallet')} />
         <MenuRow icon="trophy-outline" label="Rewards & Referral" onPress={() => setSub('rewards')} />
         <MenuRow icon="pricetag-outline" label="Coupons & Offers Wallet" onPress={() => setSub('coupons')} />
-        <MenuRow icon="sparkles-outline" label="ORBIT Pass Membership" onPress={() => setSub('membership')} />
         <MenuRow icon="notifications-outline" label="Notification Centre" onPress={onOpenNotifications} />
         <MenuRow icon="help-buoy-outline" label="Help Centre & Support Tickets" onPress={() => setSub('support')} />
         <MenuRow icon="settings-outline" label="Settings, Language & Privacy" onPress={() => setSub('settings')} last />
@@ -197,8 +186,6 @@ export function AccountScreen({
                     ? 'ORBIT Wallet'
                     : sub === 'rewards'
                       ? 'Rewards & Loyalty'
-                      : sub === 'membership'
-                        ? 'ORBIT Pass'
                         : sub === 'coupons'
                           ? 'Available Coupons'
                           : sub === 'support'
@@ -288,32 +275,9 @@ export function AccountScreen({
                   <Text style={{ color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '700' }}>LOYALTY POINTS</Text>
                   <Text style={{ color: '#FFFFFF', fontSize: 32, fontWeight: '900', marginTop: 4 }}>{loyaltyPoints} pts</Text>
                   <Text style={{ color: 'rgba(255,255,255,0.9)', fontSize: 12, marginTop: 4 }}>
-                    Earn 1 point per ₹10 spent • Refer friends with code INDORE-VIP
+                    Your current rewards balance
                   </Text>
                 </View>
-                <View style={styles.card}>
-                  <Text style={{ fontWeight: '800', fontSize: 14, color: COLORS.text }}>Refer & Earn ₹50</Text>
-                  <Text style={[styles.muted, { marginTop: 4 }]}>Share code INDORE-VIP with friends. They get 20% OFF and you earn 50 loyalty points on their first order.</Text>
-                </View>
-              </View>
-            ) : null}
-
-            {sub === 'membership' ? (
-              <View style={styles.card}>
-                <Text style={{ fontSize: 18, fontWeight: '900', color: COLORS.text }}>ORBIT Pass • ₹99 / month</Text>
-                <Text style={[styles.muted, { marginTop: 6, lineHeight: 19 }]}>
-                  • Free delivery on orders above ₹99 (normally ₹199){'\n'}
-                  • Priority picking at Vijay Nagar Dark Store{'\n'}
-                  • Exclusive member-only deals on Dairy & Produce
-                </Text>
-                <TouchableOpacity
-                  style={[membershipActive ? styles.dangerBtn : styles.primaryBtn, { marginTop: 14 }]}
-                  onPress={() => onToggleMembership(!membershipActive)}
-                >
-                  <Text style={membershipActive ? styles.dangerBtnText : styles.primaryBtnText}>
-                    {membershipActive ? 'Cancel Membership' : 'Activate ORBIT Pass'}
-                  </Text>
-                </TouchableOpacity>
               </View>
             ) : null}
 
@@ -371,9 +335,9 @@ export function AccountScreen({
                   <TextInput style={styles.input} value={tktDesc} onChangeText={setTktDesc} placeholder="Describe your issue *" multiline />
                   <TouchableOpacity
                     style={styles.primaryBtn}
-                    onPress={() => {
+                    onPress={async () => {
                       if (!tktSubject.trim() || !tktDesc.trim()) return;
-                      onCreateTicket(tktCategory, tktSubject.trim(), tktDesc.trim());
+                      if (!(await onCreateTicket(tktCategory, tktSubject.trim(), tktDesc.trim()))) return;
                       setTktSubject('');
                       setTktDesc('');
                     }}
@@ -430,8 +394,8 @@ export function AccountScreen({
 
                 <View style={styles.card}>
                   <Text style={s.label}>About {BRAND_CONFIG.appName}</Text>
-                  <Text style={styles.muted}>Version 2.0.0 • Indore Hyperlocal Dark Store Network (DS-IDR-01)</Text>
-                  <Text style={[styles.muted, { marginTop: 4 }]}>Support: {BRAND_CONFIG.supportEmail} • {BRAND_CONFIG.supportPhone}</Text>
+                  <Text style={styles.muted}>Hyperlocal Dark Store Network (DS-IDR-01)</Text>
+                  <Text style={[styles.muted, { marginTop: 4 }]}>Use Help Centre to contact support.</Text>
                 </View>
 
                 {isAuthenticated ? (

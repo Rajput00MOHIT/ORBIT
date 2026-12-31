@@ -14,45 +14,11 @@ import { EmptyState } from '../components/EmptyState';
 import { ProductCard } from '../components/ProductCard';
 import { SkeletonCard } from '../components/SkeletonCard';
 import { COLORS, RADIUS, styles } from '../theme';
-import { CategoryItem, ProductItem, StoreMatch } from '../types';
-
-const BANNERS = [
-  {
-    id: 'b1',
-    bg: '#0F172A',
-    pill: 'ORBIT INDORE • DS-IDR-01',
-    title: 'Flat ₹50 OFF on ₹249+',
-    sub: 'Use code INDORE50 • Live inventory from Vijay Nagar Dark Store',
-    coupon: 'INDORE50',
-  },
-  {
-    id: 'b2',
-    bg: '#1677FF',
-    pill: 'EXPRESS FULFILMENT',
-    title: 'Free Delivery above ₹199',
-    sub: 'Plus extra 10% OFF on daily essentials with SAVE10',
-    coupon: 'SAVE10',
-  },
-  {
-    id: 'b3',
-    bg: '#15803D',
-    pill: 'FRESH HARVEST',
-    title: 'Farm Produce & Dairy',
-    sub: 'Cold-chain packed every morning • Up to 28% OFF',
-    coupon: 'WELCOME20',
-  },
-];
-
-const FEATURED_BRANDS = ['Amul', 'Aashirvaad', 'Tata Sampann', 'Haldirams', 'Fortune', 'Sanchi', 'boAt', 'Dove'];
-
-const SPECIAL_COLLECTIONS = [
-  { id: 'c1', title: 'Morning Breakfast', sub: 'Milk, Bread, Eggs', icon: 'sunny-outline' as const, bg: '#FFF7ED', color: '#C2410C', query: 'Milk' },
-  { id: 'c2', title: 'Indori Evening', sub: 'Sev, Chai, Snacks', icon: 'cafe-outline' as const, bg: '#EFF6FF', color: '#1D4ED8', query: 'Sev' },
-  { id: 'c3', title: 'Home Essentials', sub: 'Cleaning & Kitchen', icon: 'home-outline' as const, bg: '#ECFDF5', color: '#047857', query: 'Detergent' },
-  { id: 'c4', title: 'Quick Tech & Needs', sub: 'Cables, Bulbs, First Aid', icon: 'flash-outline' as const, bg: '#F5F3FF', color: '#6D28D9', query: 'boAt' },
-];
+import { CouponOffer, CategoryItem, ProductItem, StoreMatch } from '../types';
 
 export function HomeScreen({
+  coupons,
+  onCoupon,
   store,
   loading,
   refreshing,
@@ -72,6 +38,8 @@ export function HomeScreen({
   onJoinWaitlist,
   onChangeLocation,
 }: {
+  coupons: CouponOffer[];
+  onCoupon: (code: string) => void;
   store: StoreMatch | null;
   loading: boolean;
   refreshing: boolean;
@@ -91,8 +59,10 @@ export function HomeScreen({
   onJoinWaitlist: (phone: string, pincode: string) => Promise<void>;
   onChangeLocation: () => void;
 }) {
+  const BANNERS = coupons.map((offer,index)=>({id:offer.code,pill:offer.code,title:offer.title,sub:offer.description,bg:index%2 ? '#125CCA' : '#0F172A'}));
+  const FEATURED_BRANDS = Array.from(new Set(allProducts.map(p=>p.brand).filter((name):name is string=>!!name))).slice(0,10);
   const [waitlistPhone, setWaitlistPhone] = useState('');
-  const [waitlistPincode, setWaitlistPincode] = useState('452010');
+  const [waitlistPincode, setWaitlistPincode] = useState('');
   const [waitlistBusy, setWaitlistBusy] = useState(false);
   const sections = useMemo(() => {
     const deals = [...allProducts].filter((p) => p.discountPct >= 15).slice(0, 10);
@@ -118,7 +88,6 @@ export function HomeScreen({
     const electronics = allProducts.filter((p) => p.categoryName?.toLowerCase().includes('electronic'));
     const trending = [...allProducts].slice(12, 22);
     const newArrivals = [...allProducts].slice(-10).reverse();
-    const sponsored = allProducts.filter((p) => ['Amul', 'boAt', 'Aashirvaad', 'Tata Sampann'].includes(p.brand ?? '')).slice(0, 8);
 
     return {
       deals,
@@ -134,7 +103,6 @@ export function HomeScreen({
       electronics,
       trending,
       newArrivals,
-      sponsored,
     };
   }, [allProducts]);
 
@@ -144,7 +112,7 @@ export function HomeScreen({
         <EmptyState
           icon="location-outline"
           title="We’re not in your area yet"
-          subtitle="Select a serviceable Indore location (e.g. Vijay Nagar 452010) or enter your mobile number to join the launch waitlist."
+          subtitle="Choose a nearby delivery address or enter your mobile number to join the launch waitlist."
           actionLabel="Change Delivery Location"
           onAction={onChangeLocation}
         />
@@ -156,7 +124,7 @@ export function HomeScreen({
             onChangeText={setWaitlistPhone}
             keyboardType="phone-pad"
             maxLength={13}
-            placeholder="Mobile number (+919876543210)"
+            placeholder="Mobile number"
             placeholderTextColor={COLORS.textSecondary}
           />
           <TextInput
@@ -165,7 +133,7 @@ export function HomeScreen({
             onChangeText={setWaitlistPincode}
             keyboardType="number-pad"
             maxLength={6}
-            placeholder="Pincode (e.g. 452010)"
+            placeholder="Pincode"
             placeholderTextColor={COLORS.textSecondary}
           />
           <TouchableOpacity
@@ -241,7 +209,7 @@ export function HomeScreen({
             key={b.id}
             style={[s.bannerCard, { backgroundColor: b.bg }]}
             activeOpacity={0.9}
-            onPress={() => onOpenSearchWithQuery('')}
+            onPress={() => onCoupon(b.id)}
           >
             <View style={s.bannerPill}>
               <Text style={s.bannerPillTxt}>{b.pill}</Text>
@@ -294,28 +262,9 @@ export function HomeScreen({
         </View>
       ) : null}
 
-      {/* Special Collections */}
-      <View style={s.sectionWrap}>
-        <Text style={[styles.sectionTitle, { marginBottom: 10 }]}>Curated Collections</Text>
-        <View style={s.collGrid}>
-          {SPECIAL_COLLECTIONS.map((col) => (
-            <TouchableOpacity
-              key={col.id}
-              style={[s.collCard, { backgroundColor: col.bg }]}
-              onPress={() => onOpenSearchWithQuery(col.query)}
-              activeOpacity={0.85}
-            >
-              <Ionicons name={col.icon} size={22} color={col.color} />
-              <Text style={[s.collTitle, { color: col.color }]}>{col.title}</Text>
-              <Text style={s.collSub}>{col.sub}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-
       {renderStrip("Today's Top Deals", sections.deals, undefined, 'HOT')}
-      {renderStrip('Bestsellers in Indore', sections.bestsellers)}
-      {renderStrip('Frequently Bought', sections.frequent)}
+      {renderStrip('Shop this store', sections.bestsellers)}
+      {renderStrip('Everyday essentials', sections.frequent)}
       {recentlyViewed.length > 0 ? renderStrip('Recently Viewed', recentlyViewed) : null}
       {renderStrip('Recommended For You', sections.recommended)}
       {renderStrip('Fresh Fruits & Vegetables', sections.produce, categories.find((c) => c.slug.includes('fruit'))?.id)}
@@ -327,7 +276,6 @@ export function HomeScreen({
       {renderStrip('Electronics & Accessories', sections.electronics, categories.find((c) => c.slug.includes('electronic'))?.id)}
       {renderStrip('Trending Near You', sections.trending)}
       {renderStrip('New Arrivals', sections.newArrivals, undefined, 'NEW')}
-      {renderStrip('Sponsored Brands', sections.sponsored, undefined, 'AD')}
 
       {/* Featured Brands */}
       <View style={s.sectionWrap}>

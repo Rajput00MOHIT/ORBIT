@@ -1,13 +1,7 @@
 export const BRAND_CONFIG = {
   appName: 'ORBIT',
   fullName: 'ORBIT Express',
-  legalEntityName: 'ORBIT Hyperlocal Retail Pvt. Ltd. (Dev)',
   tagline: 'Dark Store Express • Warehouse Kinetics',
-  supportEmail: 'support@orbit-wms.local',
-  supportPhone: '+91 731 400 1234',
-  grievanceOfficer: 'Grievance Officer • grievance@orbit-wms.local',
-  fssaiLicense: 'PENDING-DEV-FSSAI-00000000000000',
-  gstin: 'PENDING-DEV-GSTIN',
   currencySymbol: '₹',
   freeDeliveryThresholdInr: 299,
   platformFeeInr: 5,

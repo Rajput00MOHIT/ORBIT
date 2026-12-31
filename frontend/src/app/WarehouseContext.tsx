@@ -6,7 +6,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import type { Warehouse } from '@ops/contracts';
+import { WH01_READ_ROLES, type Warehouse } from '@ops/contracts';
 import { useAuth } from './AuthContext.js';
 import { listWarehouses } from '../services/wh01Client.js';
 
@@ -23,7 +23,8 @@ interface WarehouseContextValue {
 const WarehouseContext = createContext<WarehouseContextValue | null>(null);
 
 export function WarehouseProvider({ children }: { children: ReactNode }) {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
+  const allowed = user?.roles.some(role => WH01_READ_ROLES.includes(role)) ?? false;
   const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
   const [selectedWarehouseId, setSelectedWarehouseIdState] = useState<string>(() => {
     try {
@@ -35,7 +36,8 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (status !== 'authenticated') {
+    if (status !== 'authenticated' || !allowed) {
+      setLoading(false);
       setWarehouses([]);
       return;
     }
@@ -66,7 +68,7 @@ export function WarehouseProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [status]);
+  }, [status, allowed, user?.id]);
 
   const setSelectedWarehouseId = useCallback((id: string) => {
     setSelectedWarehouseIdState(id);

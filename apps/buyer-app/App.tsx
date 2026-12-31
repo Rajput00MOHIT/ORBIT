@@ -1,3 +1,4 @@
+import {target} from '../apiTarget';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -73,8 +74,8 @@ function BuyerAppShell() {
   const [activeOrder, setActiveOrder] = useState<BuyerOrderDetail | null>(null);
 
   // Location & Store
-  const [coords, setCoords] = useState<{ lat: number; lng: number }>({ lat: 22.7533, lng: 75.8937 });
-  const [locationLabel, setLocationLabel] = useState('Vijay Nagar, Indore 452010');
+  const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [locationLabel, setLocationLabel] = useState('Choose delivery location');
   const [store, setStore] = useState<StoreMatch | null>(null);
 
   // Catalog & Data
@@ -98,14 +99,13 @@ function BuyerAppShell() {
   const [wallet, setWallet] = useState<BuyerWallet | null>(null);
 
   // Local Persistence State
-  const [wishlist, setWishlist] = useState<ProductItem[]>(() => localStore.getWishlist());
+  const [wishlist, setWishlist] = useState<ProductItem[]>([]);
   const [savedForLater, setSavedForLater] = useState<ProductItem[]>(() => localStore.getSavedForLater());
   const [recentlyViewed, setRecentlyViewed] = useState<ProductItem[]>(() => localStore.getRecentlyViewed());
   const [recentSearches, setRecentSearches] = useState<string[]>(() => localStore.getRecentSearches());
-  const [notifications, setNotifications] = useState<NotificationItem[]>(() => localStore.getNotifications());
-  const [loyaltyPoints, setLoyaltyPoints] = useState<number>(() => localStore.getLoyaltyPoints());
-  const [membershipActive, setMembershipActive] = useState<boolean>(() => localStore.getMembershipActive());
-  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>(() => localStore.getSupportTickets());
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [loyaltyPoints, setLoyaltyPoints] = useState<number>(0);
+  const [supportTickets, setSupportTickets] = useState<SupportTicket[]>([]);
 
   // Toast
   const [toast, setToast] = useState<{ msg: string; kind: ToastKind } | null>(null);
@@ -125,6 +125,7 @@ function BuyerAppShell() {
       const svc = await apiRequest<{ serviceable: boolean; store: StoreMatch | null }>(
         `/buyer/serviceability?${qs.toString()}`,
       );
+      setLiveCoupons([]);
       setStore(svc.store);
       if (!svc.serviceable || !svc.store) {
         setCategories([]);
@@ -188,6 +189,14 @@ function BuyerAppShell() {
 
   const detectGpsAndBoot = useCallback(async () => {
     try {
+      if (target.mock) {
+        const [fixture] = await apiRequest<Array<{lat:number;lng:number;city:string;postalCode:string}>>('/buyer/stores');
+        if (!fixture) throw Error('No mock store');
+        setCoords({lat:fixture.lat,lng:fixture.lng});
+        setLocationLabel(fixture.city + ' ' + fixture.postalCode + ' · Mock');
+        await loadCatalogForStore(fixture.lat,fixture.lng,fixture.postalCode);
+        return;
+      }
       const perm = await Location.requestForegroundPermissionsAsync();
       if (perm.status === 'granted') {
         const lastKnown = await Location.getLastKnownPositionAsync().catch(() => null);
@@ -208,14 +217,12 @@ function BuyerAppShell() {
           await loadCatalogForStore(latitude, longitude);
           return;
         }
-        showToast('GPS signal weak — showing Indore Vijay Nagar store', 'error');
-      } else {
-        showToast('Location permission denied — showing Indore default store', 'error');
       }
     } catch {
-      showToast('Could not read GPS — showing Indore Vijay Nagar store', 'error');
+      showToast('Location unavailable. Choose an area or retry.', 'error');
     }
-    await loadCatalogForStore(22.7533, 75.8937, '452010');
+    setLoading(false);
+    setLocationOpen(true);
   }, [loadCatalogForStore, showToast]);
 
   useEffect(() => {
@@ -249,14 +256,10 @@ function BuyerAppShell() {
     void (async () => {
       await localStore.hydrate();
       if (mounted) {
-        setWishlist(localStore.getWishlist());
+
         setSavedForLater(localStore.getSavedForLater());
         setRecentlyViewed(localStore.getRecentlyViewed());
         setRecentSearches(localStore.getRecentSearches());
-        setNotifications(localStore.getNotifications());
-        setLoyaltyPoints(localStore.getLoyaltyPoints());
-        setMembershipActive(localStore.getMembershipActive());
-        setSupportTickets(localStore.getSupportTickets());
         setLang(localStore.getLanguage());
       }
       const stored = await authStorage.loadTokens();
@@ -293,24 +296,28 @@ function BuyerAppShell() {
       if (def) setSelectedAddressId(def.id);
       setOrders(Array.isArray(ords) ? ords : []);
       setWallet(wal);
-      if (Array.isArray(wish) && wish.length > 0) setWishlist(wish);
-      if (Array.isArray(tickets) && tickets.length > 0) setSupportTickets(tickets);
-      if (Array.isArray(notifs) && notifs.length > 0) setNotifications(notifs);
-      if (loyalty && loyalty.points > 0) setLoyaltyPoints(loyalty.points);
+      if (Array.isArray(wish)) setWishlist(wish);
+      if (Array.isArray(tickets)) setSupportTickets(tickets);
+      if (Array.isArray(notifs)) setNotifications(notifs);
+      if (loyalty && loyalty.points >= 0) setLoyaltyPoints(loyalty.points);
     } catch {
       // ignore partial failures
     }
   }, []);
 
+  const quoteReady = useRef(false);
+  const quoteSequence = useRef(0);
   const syncCartWithServer = useCallback(
     async (
       nextItems: Array<{ product: ProductItem; qty: number }>,
       nextCoupon: string,
       authToken: string | null = token,
     ) => {
+      const seq = ++quoteSequence.current;
+      quoteReady.current = false;
       setLocalItems(nextItems);
       if (!authToken || !store) {
-        setCart(computeLocalCart(nextItems, store?.storeId ?? null, nextCoupon, liveCoupons));
+        setCart(computeLocalCart(nextItems, store?.storeId ?? null));
         return;
       }
       try {
@@ -323,9 +330,13 @@ function BuyerAppShell() {
             couponCode: nextCoupon || null,
           },
         });
+        if (seq !== quoteSequence.current) return;
+        quoteReady.current = true;
         setCart(updated);
       } catch {
-        setCart(computeLocalCart(nextItems, store.storeId, nextCoupon, liveCoupons));
+        if (seq !== quoteSequence.current) return;
+        showToast('Cart not synced. Retry before checkout.', 'error');
+        setCart(computeLocalCart(nextItems, store.storeId));
       }
     },
     [store, token],
@@ -374,29 +385,30 @@ function BuyerAppShell() {
     [store],
   );
 
-  const handleToggleWishlist = useCallback(
-    (item: ProductItem) => {
-      const next = localStore.toggleWishlist(item);
-      setWishlist(next);
-      const added = next.some((p) => p.id === item.id);
-      showToast(added ? 'Saved to Wishlist' : 'Removed from Wishlist', 'info');
-      if (token) {
-        void apiRequest<{ wishlisted: boolean; items: ProductItem[] }>('/buyer/wishlist/toggle', {
-          method: 'POST',
-          token,
-          body: { productId: item.id },
-        })
-          .then((res) => {
-            if (Array.isArray(res.items)) setWishlist(res.items);
-          })
-          .catch(() => {
-            // Keep optimistic AsyncStorage state offline
-          });
-      }
-    },
-    [showToast, token],
-  );
+  useEffect(() => {
+    if (!token) {
+      setWishlist([]);setSupportTickets([]);setNotifications([]);setLoyaltyPoints(0);
+      setOrders([]);setAddresses([]);setSelectedAddressId(null);setWallet(null);
+    }
+  }, [token]);
+  const handleToggleWishlist = useCallback(async (item: ProductItem) => {
+    if (!token) {showToast('Sign in to save items','info');return;}
+    try {
+      const res=await apiRequest<{wishlisted:boolean;items:ProductItem[]}>('/buyer/wishlist/toggle',{method:'POST',token,body:{productId:item.id}});
+      setWishlist(res.items);
+      showToast(res.wishlisted ? 'Saved to wishlist' : 'Removed from wishlist','info');
+    } catch {showToast('Wishlist could not be updated. Retry.', 'error');}
+  }, [token,showToast]);
 
+  async function submitTicket(category: string, subject: string, description: string) {
+    if (!token) {showToast('Sign in to contact support','error');return false;}
+    try {
+      const rows=await apiRequest<SupportTicket[]>('/buyer/support/tickets',{method:'POST',token,body:{category,subject,description}});
+      setSupportTickets(rows);
+      showToast('Support ticket created');
+      return true;
+    } catch(e) {showToast(e instanceof Error ? e.message : 'Ticket not submitted','error');return false;}
+  }
   const wishlistIds = useMemo(() => new Set(wishlist.map((w) => w.id)), [wishlist]);
   const unreadNotifs = useMemo(() => notifications.filter((n) => !n.read).length, [notifications]);
   const totalCartUnits = useMemo(() => cart.items.reduce((acc, i) => acc + i.qty, 0), [cart.items]);
@@ -439,6 +451,12 @@ function BuyerAppShell() {
       <View style={{ flex: 1 }}>
         {tab === 'home' ? (
           <HomeScreen
+            coupons={liveCoupons}
+            onCoupon={(code) => {
+              setCouponCode(code);
+              void syncCartWithServer(localItems,code);
+              setCartOpen(true);
+            }}
             store={store}
             loading={loading}
             refreshing={refreshing}
@@ -449,7 +467,7 @@ function BuyerAppShell() {
             qtyFor={qtyFor}
             onRefresh={async () => {
               setRefreshing(true);
-              await loadCatalogForStore(coords.lat, coords.lng);
+              if (coords) await loadCatalogForStore(coords.lat, coords.lng); else setLocationOpen(true);
               setRefreshing(false);
             }}
             onSelectCategory={(catId) => {
@@ -478,8 +496,8 @@ function BuyerAppShell() {
                   body: {
                     phone: `+91${digits}`,
                     pincode: pin,
-                    lat: coords.lat,
-                    lng: coords.lng,
+                    lat: coords?.lat,
+                    lng: coords?.lng,
                   },
                 });
                 showToast('Added to launch waitlist!');
@@ -551,7 +569,6 @@ function BuyerAppShell() {
             addresses={addresses}
             wishlist={wishlist}
             loyaltyPoints={loyaltyPoints}
-            membershipActive={membershipActive}
             supportTickets={supportTickets}
             coupons={liveCoupons}
             qtyFor={qtyFor}
@@ -586,28 +603,7 @@ function BuyerAppShell() {
             onInc={(item) => updateProductQty(item, qtyFor(item.id) + 1)}
             onDec={(item) => updateProductQty(item, qtyFor(item.id) - 1)}
             onToggleWishlist={handleToggleWishlist}
-            onToggleMembership={(active) => {
-              setMembershipActive(localStore.setMembershipActive(active));
-              showToast(active ? 'ORBIT Pass activated!' : 'Membership cancelled', 'info');
-            }}
-            onCreateTicket={(category, subject, description) => {
-              const next = localStore.createSupportTicket({ category, subject, description });
-              setSupportTickets(next);
-              showToast('Support ticket created');
-              if (token) {
-                void apiRequest<SupportTicket[]>('/buyer/support/tickets', {
-                  method: 'POST',
-                  token,
-                  body: { category, subject, description },
-                })
-                  .then((rows) => {
-                    if (Array.isArray(rows)) setSupportTickets(rows);
-                  })
-                  .catch(() => {
-                    // Keep local ticket fallback
-                  });
-              }
-            }}
+            onCreateTicket={submitTicket}
             onDeleteAccount={async () => {
               if (!token) return;
               await apiRequest('/buyer/account/delete', { method: 'POST', token, body: {} });
@@ -714,6 +710,8 @@ function BuyerAppShell() {
       />
 
       <ProductDetailModal
+        token={token}
+        key={selectedProduct?.id}
         visible={selectedProduct !== null}
         product={selectedProduct}
         allProducts={allProducts}
@@ -727,16 +725,7 @@ function BuyerAppShell() {
         onInc={(item) => updateProductQty(item, qtyFor(item.id) + 1)}
         onDec={(item) => updateProductQty(item, qtyFor(item.id) - 1)}
         onToggleWishlist={handleToggleWishlist}
-        onReportIssue={(item, msg) => {
-          setSupportTickets(
-            localStore.createSupportTicket({
-              category: 'Product Catalog',
-              subject: `Issue with ${item.name}`,
-              description: msg,
-            }),
-          );
-          showToast('Product issue reported');
-        }}
+        onReportIssue={(item, msg) => { void submitTicket('Product Catalog', 'Issue with ' + item.name, msg); }}
       />
 
       <CartCheckoutModal
@@ -793,6 +782,11 @@ function BuyerAppShell() {
             return null;
           }
 
+          if (paymentMode !== 'COD') throw Error('Online payments are unavailable.');
+          if (!quoteReady.current || cart.warehouseId !== store.storeId) {
+            await syncCartWithServer(localItems, couponCode);
+            throw Error(quoteReady.current ? 'Cart refreshed. Review the total and confirm.' : 'Unable to verify the total. Retry.');
+          }
           const attemptScope = profile?.id ?? 'default';
           const attemptSig = JSON.stringify({
             buyer: attemptScope,
@@ -835,7 +829,7 @@ function BuyerAppShell() {
               headers: { 'Idempotency-Key': idempotencyKey },
               body: {
                 addressId: selectedAddressId,
-                paymentMode: paymentMode === 'COD' ? 'cod' : 'prepaid',
+                paymentMode: 'cod',
                 couponCode: couponCode || undefined,
                 tipInr,
                 deliveryInstructions: instructions,
@@ -843,40 +837,13 @@ function BuyerAppShell() {
             },
           );
 
-          if (res.paymentMode === 'prepaid' && res.gatewayOrderId) {
-            try {
-              await apiRequest('/buyer/payments/confirm-test', {
-                method: 'POST',
-                token,
-                body: { orderId: res.orderId, gatewayOrderId: res.gatewayOrderId },
-              });
-            } catch {
-              showToast(
-                'Online payment gateway is not live yet — order saved as Pending Payment. Please use Cash on Delivery (COD).',
-                'error',
-              );
-              const pendingDetail = await apiRequest<BuyerOrderDetail>(`/buyer/orders/${res.orderId}`, { token });
-              await loadAccountData(token);
-              return pendingDetail;
-            }
-          }
-
           const detail = await apiRequest<BuyerOrderDetail>(`/buyer/orders/${res.orderId}`, { token });
-          // Clear durable attempt ONLY after order detail is successfully retrieved
           checkoutAttemptRef.current = null;
           await localStore.clearCheckoutAttempt(attemptScope);
+          quoteReady.current = false;
           setLocalItems([]);
           setCouponCode('');
           setCart(EMPTY_CART);
-          setLoyaltyPoints(localStore.addLoyaltyPoints(Math.max(5, Math.floor(detail.bill.grandTotalInr / 10))));
-          setNotifications(
-            localStore.pushNotification({
-              category: 'orders',
-              title: `Order #${detail.orderNumber} Confirmed`,
-              body: `Your order of ₹${detail.bill.grandTotalInr} is being packed at ${store.code} (${store.name}).`,
-              targetOrderId: detail.id,
-            }),
-          );
           await loadAccountData(token);
           return detail;
         }}
@@ -923,14 +890,7 @@ function BuyerAppShell() {
             token,
             body: { issueType, description },
           });
-          setSupportTickets(
-            localStore.createSupportTicket({
-              category,
-              subject: `Order #${activeOrder?.orderNumber ?? orderId}`,
-              description,
-              orderId,
-            }),
-          );
+          await loadAccountData(token);
           showToast('Issue submitted to support');
         }}
         onRateOrder={async (orderId, stars) => {
@@ -1005,23 +965,8 @@ function BuyerAppShell() {
             throw new Error('Login required to save addresses.');
           }
           try {
-            let saveLat = coords.lat;
-            let saveLng = coords.lng;
-            // Resolve real coordinates matching typed pincode/area so header/phone GPS mismatch never silently misroutes orders
-            const geoQ = `${addr.pincode || ''} ${addr.city || ''}`.trim();
-            if (geoQ.length >= 4) {
-              try {
-                const matches = await apiRequest<Array<{ lat: number; lng: number }>>(
-                  `/buyer/geo/search?q=${encodeURIComponent(geoQ)}`,
-                );
-                if (Array.isArray(matches) && matches[0]?.lat && matches[0]?.lng) {
-                  saveLat = matches[0].lat;
-                  saveLng = matches[0].lng;
-                }
-              } catch {
-                // Keep current pin coordinates if geocoding temporarily unavailable
-              }
-            }
+            if (!coords) throw Error('Choose a delivery pin before saving.');
+            const {lat:saveLat,lng:saveLng} = coords;
             const created = await apiRequest<BuyerAddress>('/buyer/addresses', {
               method: 'POST',
               token,
@@ -1050,17 +995,19 @@ function BuyerAppShell() {
         visible={notificationsOpen}
         notifications={notifications}
         onClose={() => setNotificationsOpen(false)}
-        onMarkRead={(id) => {
-          setNotifications(localStore.markNotificationRead(id));
-          if (token && /^[0-9a-f-]{36}$/i.test(id)) {
-            void apiRequest<NotificationItem[]>(`/buyer/notifications/${id}/read`, { method: 'POST', token }).catch(() => undefined);
-          }
+        onMarkRead={async (id) => {
+          if (!token) return;
+          try {
+            await apiRequest(`/buyer/notifications/${id}/read`,{method:'POST',token});
+            setNotifications(rows=>rows.map(n=>n.id===id?{...n,read:true}:n));
+          } catch { showToast('Unable to update notifications','error'); }
         }}
-        onMarkAllRead={() => {
-          setNotifications(localStore.markAllNotificationsRead());
-          if (token) {
-            void apiRequest<NotificationItem[]>('/buyer/notifications/read-all', { method: 'POST', token }).catch(() => undefined);
-          }
+        onMarkAllRead={async () => {
+          if (!token) return;
+          try {
+            await apiRequest('/buyer/notifications/read-all',{method:'POST',token});
+            setNotifications(rows=>rows.map(n=>({...n,read:true})));
+          } catch { showToast('Unable to update notifications','error'); }
         }}
         onOpenOrder={async (orderId) => {
           if (!token) return;
@@ -1077,7 +1024,7 @@ function BuyerAppShell() {
               method: 'POST',
               body: { phone },
             });
-            return res.devOtp ? { devOtpPreview: res.devOtp } : {};
+            return target.mock && res.devOtp ? { devOtpPreview: res.devOtp } : {};
           }}
           onVerifyOtp={async (phone, otp) => {
             const res = await apiRequest<{ accessToken: string; refreshToken?: string }>('/buyer/auth/verify', {

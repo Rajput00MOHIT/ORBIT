@@ -1,3 +1,4 @@
+import {target} from '../../../apiTarget';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -20,7 +21,7 @@ interface LoginScreenProps {
 }
 
 export function LoginScreen({ onSuccess }: LoginScreenProps) {
-  const [phone, setPhone] = useState('+919900112244');
+  const [phone, setPhone] = useState('');
   const [otp, setOtp] = useState('');
   const [otpSent, setOtpSent] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -30,7 +31,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
     setError(null);
     const cleaned = phone.trim();
     if (cleaned.length < 10) {
-      setError('Enter your registered mobile number (e.g. +919900112244).');
+      setError('Enter your registered mobile number.');
       return;
     }
     setLoading(true);
@@ -40,7 +41,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
         body: { phone: cleaned },
       });
       setOtpSent(true);
-      if (res.devOtp) setOtp(res.devOtp);
+      if (target.mock && res.devOtp) setOtp(res.devOtp);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (e) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -95,7 +96,7 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
           <Text style={styles.label}>Registered Mobile Number</Text>
           <TextInput
             style={sharedStyles.input}
-            placeholder="+919900112244"
+            placeholder="Registered mobile number"
             placeholderTextColor={colors.textSubtle}
             value={phone}
             onChangeText={setPhone}
@@ -147,20 +148,6 @@ export function LoginScreen({ onSuccess }: LoginScreenProps) {
           )}
         </View>
 
-        <View style={styles.presetBox}>
-          <Text style={styles.presetTitle}>Dev Test Rider (DS-IDR-01)</Text>
-          <TouchableOpacity
-            style={styles.presetChip}
-            onPress={() => {
-              setPhone('+919900112244');
-              setOtpSent(false);
-              setError(null);
-            }}
-          >
-            <Text style={styles.presetCode}>Arjun Patidar</Text>
-            <Text style={styles.presetSub}>+919900112244</Text>
-          </TouchableOpacity>
-        </View>
       </ScrollView>
     </KeyboardAvoidingView>
   );

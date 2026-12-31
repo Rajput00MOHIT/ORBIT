@@ -185,7 +185,7 @@ export class OtpAuthService {
 
     const exposeDevOtp =
       this.config.OTP_PROVIDER === 'dev' &&
-      (this.config.NODE_ENV !== 'production' || process.env.ALLOW_DEV_OTP_IN_PROD === 'true');
+      this.config.NODE_ENV !== 'production';
 
     return {
       sent: true,

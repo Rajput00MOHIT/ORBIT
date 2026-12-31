@@ -11,6 +11,10 @@
     "apps/*"
   ],
   "scripts": {
+    "mock:mobile": "node backend/scripts/mock-mobile.mjs",
+    "mock:check": "node --import tsx --test backend/scripts/target-check.mjs && node --import tsx backend/scripts/mock.mjs --check",
+    "mock:api": "node --import tsx backend/scripts/mock.mjs",
+    "mock:web": "npm run dev -w @ops/web -- --mode mock --host 127.0.0.1 --strictPort",
     "dev": "concurrently -n backend,frontend -c blue,green \"npm run dev --workspace=@ops/api\" \"npm run dev --workspace=@ops/web\"",
     "dev:portals": "concurrently -n api,admin,mda,dsms,seller -c blue,magenta,white,yellow,green \"npm run dev --workspace=@ops/api\" \"PORT=5173 VITE_PORTAL_MODE=admin npm run dev --workspace=@ops/web\" \"PORT=5174 VITE_PORTAL_MODE=mda npm run dev --workspace=@ops/web\" \"PORT=5175 VITE_PORTAL_MODE=store npm run dev --workspace=@ops/web\" \"PORT=5176 VITE_PORTAL_MODE=seller npm run dev --workspace=@ops/web\"",
     "dev:backend": "npm run dev --workspace=@ops/api",

@@ -1,5 +1,6 @@
-const LAN_FALLBACK_BASE = 'http://192.168.0.99:4001';
-const API_BASE = process.env.EXPO_PUBLIC_API_URL || LAN_FALLBACK_BASE;
+import {target, checkMode} from '../../apiTarget';
+const API_BASE = target.origin;
+
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -33,7 +34,7 @@ async function fetchWithTimeout(
     const res = await fetch(`${baseUrl}${fullPath}`, {
       method: options.method ?? 'GET',
       headers: {
-        'Content-Type': 'application/json',
+        ...(options.body !== undefined ? {'Content-Type': 'application/json'} : {}),
         'bypass-tunnel-reminder': 'true',
         ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
         ...(options.headers ?? {}),
@@ -41,7 +42,8 @@ async function fetchWithTimeout(
       ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
       signal: controller.signal,
     });
-    const rawText = await res.text();
+    checkMode(res);
+      const rawText = await res.text();
     return { res, rawText };
   } finally {
     clearTimeout(timer);
@@ -59,7 +61,7 @@ export async function apiRequest<T>(
   } = {},
 ): Promise<T> {
   const fullPath = path.startsWith('/api/') ? path : `/api/v1${path}`;
-  const bases = API_BASE === LAN_FALLBACK_BASE ? [API_BASE] : [API_BASE, LAN_FALLBACK_BASE];
+  const bases = [API_BASE];
 
   let lastErr: Error | null = null;
   for (const base of bases) {
@@ -69,7 +71,7 @@ export async function apiRequest<T>(
       try {
         json = JSON.parse(rawText) as ApiResponse<T>;
       } catch {
-        // Tunnel 502/503 HTML page — try LAN fallback if available
+        // Report non-JSON response without changing servers
         lastErr = new Error(`Server returned non-JSON (${res.status}) from ${base}`);
         continue;
       }
@@ -103,7 +105,7 @@ export async function apiRequest<T>(
       return json.data;
     } catch (e) {
       lastErr = e instanceof Error ? e : new Error('Network error');
-      // Only fall back to LAN on network/non-JSON errors, not 4xx API validation errors
+      // Preserve validation errors
       if (
         lastErr.message &&
         !lastErr.message.includes('non-JSON') &&

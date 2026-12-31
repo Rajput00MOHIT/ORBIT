@@ -38,7 +38,7 @@ export function LocationModal({
   onDeleteAddress,
 }: {
   visible: boolean;
-  currentCoords: { lat: number; lng: number };
+  currentCoords: { lat: number; lng: number } | null;
   currentLabel: string;
   store: StoreMatch | null;
   addresses: BuyerAddress[];
@@ -71,9 +71,9 @@ export function LocationModal({
   const [label, setLabel] = useState<'Home' | 'Work' | 'Other'>('Home');
   const [flatFloor, setFlatFloor] = useState('');
   const [landmark, setLandmark] = useState('');
-  const [addressLine, setAddressLine] = useState('Vijay Nagar, Indore, MP');
-  const [pincode, setPincode] = useState('452010');
-  const [city, setCity] = useState('Indore');
+  const [addressLine, setAddressLine] = useState('');
+  const [pincode, setPincode] = useState('');
+  const [city, setCity] = useState('');
   const [receiverName, setReceiverName] = useState('');
   const [receiverPhone, setReceiverPhone] = useState('');
 
@@ -102,7 +102,7 @@ export function LocationModal({
         </View>
 
         <ScrollView contentContainerStyle={{ padding: 14, paddingBottom: 60 }} keyboardShouldPersistTaps="handled">
-          <OsmMapPreview
+          {currentCoords && <OsmMapPreview
             lat={currentCoords.lat}
             lng={currentCoords.lng}
             label={currentLabel}
@@ -118,7 +118,7 @@ export function LocationModal({
                 setBusy(false);
               }
             }}
-          />
+          />}
 
           {/* GPS Button */}
           <TouchableOpacity
@@ -153,7 +153,7 @@ export function LocationModal({
                 value={geoQuery}
                 onChangeText={setGeoQuery}
                 onSubmitEditing={searchPlaces}
-                placeholder="e.g. Vijay Nagar, Palasia, 452010..."
+                placeholder="Area, street or pincode"
                 placeholderTextColor={COLORS.textSecondary}
               />
               <TouchableOpacity style={styles.primaryBtn} onPress={searchPlaces}>
@@ -175,31 +175,6 @@ export function LocationModal({
               </TouchableOpacity>
             ))}
 
-            {/* Indore Dark Store Zones */}
-            <Text style={{ fontSize: 11, fontWeight: '700', color: COLORS.textSecondary, marginTop: 10, marginBottom: 6 }}>
-              Indore Serviceable Zones
-            </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
-              {[
-                { label: 'Vijay Nagar (452010)', lat: 22.7533, lng: 75.8937, pin: '452010', full: 'Vijay Nagar, Indore, MP 452010' },
-                { label: 'Palasia (452001)', lat: 22.7244, lng: 75.8839, pin: '452001', full: 'Old Palasia, Indore, MP 452001' },
-                { label: 'Bhawarkua (452014)', lat: 22.6889, lng: 75.8622, pin: '452014', full: 'Bhawarkua Square, Indore, MP 452014' },
-                { label: 'Sudama Nagar (452009)', lat: 22.6952, lng: 75.8336, pin: '452009', full: 'Sudama Nagar, Indore, MP 452009' },
-                { label: 'Rajwada (452002)', lat: 22.7196, lng: 75.8577, pin: '452002', full: 'Rajwada, Indore, MP 452002' },
-              ].map((z) => (
-                <TouchableOpacity
-                  key={z.pin}
-                  style={s.presetBtn}
-                  onPress={async () => {
-                    await onPickCoords(z.lat, z.lng, z.full, z.pin);
-                    onClose();
-                  }}
-                >
-                  <Ionicons name="pin" size={14} color={COLORS.success} />
-                  <Text style={s.presetTxt}>{z.label}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
           </View>
 
           {/* Saved Addresses */}
@@ -254,11 +229,12 @@ export function LocationModal({
                       setFormError('Please enter Flat/House No. and Street/Area (min 3 characters).');
                       return;
                     }
-                    if (cleanPhone && cleanPhone.replace(/\D/g, '').length < 8) {
+                    if (!cleanName || !city.trim()) { setFormError('Enter receiver name and city.'); return; }
+                    if (cleanPhone.replace(/\D/g, '').length < 8) {
                       setFormError('Please enter a valid phone number (at least 8 digits).');
                       return;
                     }
-                    if (cleanPin && cleanPin.length < 4) {
+                    if (!/^\d{6}$/.test(cleanPin)) {
                       setFormError('Please enter a valid pincode.');
                       return;
                     }
@@ -271,10 +247,10 @@ export function LocationModal({
                         flatFloor: cleanFlat,
                         landmark: landmark.trim(),
                         addressLine: cleanAddr,
-                        pincode: cleanPin || '452010',
-                        city: city.trim() || 'Indore',
-                        receiverName: cleanName || 'Buyer',
-                        receiverPhone: cleanPhone || '+919876543210',
+                        pincode: cleanPin,
+                        city: city.trim(),
+                        receiverName: cleanName,
+                        receiverPhone: cleanPhone,
                       });
                       setAddFormOpen(false);
                     } catch (e) {

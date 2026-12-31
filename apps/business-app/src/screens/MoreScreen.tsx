@@ -36,18 +36,20 @@ export function MoreScreen({
 }) {
   const [team, setTeam] = useState<TeamMember[]>([]);
   const [settlements, setSettlements] = useState<SettlementRow[]>([]);
+  const [error,setError] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
       const [tRes, sRes] = await Promise.all([
-        businessApi<TeamMember[]>('/api/v1/seller/team', { token }).catch(() => []),
-        businessApi<SettlementRow[]>('/api/v1/seller/settlements', { token }).catch(() => []),
+        businessApi<TeamMember[]>('/api/v1/seller/team', { token }),
+        businessApi<SettlementRow[]>('/api/v1/seller/settlements', { token }),
       ]);
       setTeam(Array.isArray(tRes) ? tRes : []);
       setSettlements(Array.isArray(sRes) ? sRes : []);
-    } finally {
+      setError(false);
+    } catch {setError(true);} finally {
       setRefreshing(false);
     }
   }, [token]);
@@ -62,6 +64,7 @@ export function MoreScreen({
       contentContainerStyle={sharedStyles.content}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void load()} tintColor={colors.primary} />}
     >
+      {error && <Text style={sharedStyles.errorText}>Refresh failed. Pull down to retry.</Text>}
       <View style={sharedStyles.card}>
         <Text style={sharedStyles.sectionTitle}>Account</Text>
         <Text style={sharedStyles.cardTitle}>{userName}</Text>
@@ -70,7 +73,7 @@ export function MoreScreen({
 
       <View style={sharedStyles.card}>
         <Text style={sharedStyles.sectionTitle}>Settlements ({settlements.length})</Text>
-        {settlements.length === 0 ? (
+        {error && !settlements.length ? null : settlements.length === 0 ? (
           <Text style={sharedStyles.muted}>No settlements posted yet.</Text>
         ) : (
           settlements.slice(0, 5).map((st) => (
@@ -83,7 +86,7 @@ export function MoreScreen({
 
       <View style={sharedStyles.card}>
         <Text style={sharedStyles.sectionTitle}>Team ({team.length})</Text>
-        {team.length === 0 ? (
+        {error && !team.length ? null : team.length === 0 ? (
           <Text style={sharedStyles.muted}>No additional team members listed.</Text>
         ) : (
           team.slice(0, 5).map((m) => (

@@ -1,7 +1,8 @@
+import {target} from '../../../apiTarget';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { riderApi } from '../api';
 
-const QUEUE_KEY = 'orbit_rider_offline_queue_v1';
+const QUEUE_KEY = (target.mock ? 'mock_' : '') + 'orbit_rider_offline_queue_v1';
 
 export interface QueuedAction {
   id: string;

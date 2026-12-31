@@ -264,7 +264,7 @@ export function acceptStoreOrder(orderId: string) {
 
 export function scanPickStoreLine(
   orderId: string,
-  input: { lineId: string; scannedLocationCode: string; scannedBatchNumber?: string; qtyPicked: number },
+  input: { lineId: string; scannedLocationCode: string; scannedBatchNumber?: string; scannedEanOrSku: string; verificationMethod: 'scan'; shortReason?: string; qtyPicked: number },
 ) {
   return apiFetch(`/api/v1/store/pick-tasks/${orderId}/scan`, {
     method: 'POST',

@@ -1,65 +1,65 @@
 import { StyleSheet } from 'react-native';
 
-// Synced with Gradio Light Design System (White #FFFFFF, Charcoal #171717, Vivid Orange #FF7C00)
+// ORBIT Quick-Commerce Design System (Blinkit/Zepto-inspired polish: Crisp White, Charcoal #14171F, Emerald #0C831F, ORBIT Orange #FF6B00)
 export const COLORS = {
-  primary: '#FF7C00',
-  primaryHover: '#EE7400',
+  primary: '#FF6B00',
+  primaryHover: '#E55E00',
   primaryDark: '#C2410C',
-  primaryLight: '#FFF7ED',
-  primaryBorder: '#FED7AA',
+  primaryLight: '#FFF4EB',
+  primaryBorder: '#FFD8B8',
 
-  success: '#22C55E',
-  successLight: '#F0FDF4',
-  successBorder: '#BBF7D0',
-  successText: '#15803D',
+  success: '#0C831F',
+  successLight: '#ECFDF3',
+  successBorder: '#B7E8C3',
+  successText: '#0A6E1A',
 
-  bg: '#F9FAFB',
+  bg: '#F4F6F9',
   surface: '#FFFFFF',
   card: '#FFFFFF',
-  text: '#171717',
-  textSecondary: '#1F2937',
+  text: '#14171F',
+  textSecondary: '#374151',
   muted: '#6B7280',
-  border: '#E5E7EB',
-  borderStrong: '#D1D5DB',
+  border: '#ECEEF2',
+  borderStrong: '#E2E5EB',
 
-  error: '#EF4444',
-  danger: '#EF4444',
-  dangerLight: '#FEF2F2',
-  dangerBorder: '#FECACA',
-  dangerText: '#B91C1C',
+  error: '#E11D48',
+  danger: '#E11D48',
+  dangerLight: '#FFF1F2',
+  dangerBorder: '#FECDD3',
+  dangerText: '#BE123C',
 
-  warning: '#F59E0B',
+  warning: '#D97706',
   warnBg: '#FFFBEB',
   warnBorder: '#FDE68A',
-  warnText: '#B45309',
+  warnText: '#92400E',
 
-  accent: '#F97316',
-  accentLight: '#FFF7ED',
-  darkNavy: '#171717',
+  accent: '#FF6B00',
+  accentLight: '#FFF4EB',
+  darkNavy: '#14171F',
 };
 
 export const RADIUS = {
-  sm: 6,
-  md: 10,
-  lg: 14,
-  xl: 18,
+  sm: 8,
+  md: 12,
+  lg: 16,
+  xl: 20,
   pill: 999,
 };
 
 export const SHADOWS = {
   card: {
     shadowColor: '#0F172A',
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
+    shadowOpacity: 0.06,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
   },
   floating: {
     shadowColor: '#0F172A',
-    shadowOpacity: 0.16,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
+    shadowOpacity: 0.14,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
   },
 };
 
